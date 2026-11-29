@@ -226,6 +226,12 @@ details.keys b{color:var(--hud);font-weight:500}
 .arow.up{border-color:var(--amber)}.abtn{display:flex;gap:6px}.abtn button{appearance:none;padding:7px 12px;font-size:13px;cursor:pointer;background:var(--panel2);border:1px solid var(--line);color:var(--hud)}
 .abtn button.go{background:var(--amber);color:#1b1a12;border-color:var(--amber);font-weight:700}.abtn button.ghost{opacity:.8}
 .aempty{font-size:13px;color:var(--dim)!important}#armMsg{font-weight:700;min-height:1.4em}#armMsg.ok{color:var(--good)}#armMsg.bad{color:var(--red)}
+.dlg .pbox{width:min(640px,100%);max-height:90vh;overflow:auto}
+#pauseKeys h4{margin:6px 0 4px;font-size:13px;color:var(--amber);font-weight:600;letter-spacing:.04em}
+#pauseKeys .keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 16px;margin-bottom:6px}
+#pauseKeys .keys div{display:flex;gap:8px;align-items:baseline;font-size:13px;color:var(--hud);line-height:1.35}
+#pauseKeys kbd{flex:none;min-width:64px;text-align:center;font-family:var(--fm);font-size:12px;padding:2px 6px;border:1px solid var(--line);border-bottom-width:2px;background:var(--panel);color:var(--amber);border-radius:3px}
+@media (max-width:560px){#pauseKeys .keys{grid-template-columns:1fr}}
 .dlg h3{font-family:var(--fd);font-weight:400;font-size:36px;margin:0;color:var(--amber)}
 .dlg p{margin:0;line-height:1.6;color:var(--hud)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-family:var(--fm)}
@@ -337,7 +343,7 @@ details.keys b{color:var(--hud);font-weight:500}
 </div>
 
 <div id="armory" class="dlg" hidden><div class="box abox"><h3>가방 · 총기 강화</h3><div id="armList"></div><p id="armMsg"></p><div class="row2"><button class="go" id="armClose" type="button">닫기 (B)</button></div></div></div>
-<div id="pause" class="dlg" hidden><div class="box"><h3>일시정지</h3><p>화면을 클릭하거나 계속하기를 누르면 전투가 재개됩니다. L키로 마우스 고정을 켜고 끌 수 있어요.</p><div class="row2"><button class="go" id="resumeBtn" type="button">계속하기</button><button class="ghost" id="quitBtn" type="button">메뉴로</button></div></div></div>
+<div id="pause" class="dlg" hidden><div class="box pbox"><h3>일시정지</h3><p>화면을 클릭하거나 계속하기를 누르면 전투가 재개됩니다.</p><div id="pauseKeys"></div><div class="row2"><button class="go" id="resumeBtn" type="button">계속하기</button><button class="ghost" id="quitBtn" type="button">메뉴로</button></div></div></div>
 <div id="over" class="dlg" hidden><div class="box"><h3 id="oTitle">격파됨</h3><p id="oSub"></p><div class="stats"><div><small>도달 웨이브</small><b id="oWave">0</b></div><div><small>격파</small><b id="oKills">0</b></div><div><small>점수</small><b id="oScore">0</b></div></div><div class="row2"><button class="go" id="retryBtn" type="button">다시 출격</button><button class="ghost" id="menuBtn" type="button">설정 바꾸기</button></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -3464,7 +3470,20 @@ let hadLock=false;
 document.addEventListener('pointerlockchange',()=>{const l=document.pointerLockElement===glc;if(l)hadLock=true;else if(ML.quiet)ML.quiet=false;else if(hadLock&&G.state==='play'&&!G.paused)setPause(true);updateCursor();});
 document.addEventListener('pointerlockerror',lockFail);
 document.documentElement.addEventListener('mouseleave',()=>{ML.inside=false;});
-function setPause(v){if(G.state!=='play'&&v)return;G.paused=v;$('#pause').hidden=!v;fireHeld=false;if(!v){tryLock();last=performance.now();}updateCursor();}
+function renderPauseKeys(){
+  const el=$('#pauseKeys');if(!el)return;const p=G.player;el.textContent='';if(!p)return;
+  const C=CLASSES[p.cls],inf=p.cls==='infantry',heli=p.cls==='heli',air=p.domain==='air'&&!heli;
+  const sets=[];
+  if(inf)sets.push([`${C.name} 조작`,[['W A S D','보는 방향 기준 이동'],['마우스','조준'],['좌클릭','발사 (근접 무기는 공격)'],['우클릭','조준 / 저격 조준경'],['V (누르고 있기)','대시 (달리기)'],['Shift','잠복 (앉기) 켜기/끄기'],['스페이스','점프 · 창문/옥상에서 뛰어내리기'],['X','건물 안 보급상자 열기'],['B','가방 · 총기 강화'],['F','재장전']]]);
+  else if(heli)sets.push([`${C.name} 조작`,[['W A S D','보는 방향 기준 이동'],['Shift','상승'],['Z','하강 (떼면 고도 유지)'],['마우스','포탑 조준'],['좌클릭','발사'],['우클릭','확대'],['스페이스','선택된 스킬 사용'],['F','재장전']]]);
+  else if(air)sets.push([`${C.name} 조작`,[['W / S','추력 올리기 / 내리기'],['마우스','움직인 방향으로 기체가 따라감'],['A / D','롤 (기울이기)'],['좌클릭','발사 · 미사일은 잠금 후'],['우클릭','확대'],['스페이스','선택된 스킬 사용'],['F','재장전']]]);
+  else sets.push([`${C.name} 조작`,[['W / S',p.domain==='sea'?'속도 단계 올리기 / 내리기':'전진 / 후진'],['A / D','선회'],['마우스','포탑 조준'],['좌클릭','발사'],['우클릭','확대'],['스페이스','선택된 스킬 사용'],['F','재장전']]]);
+  sets.push(['공통',[['1~9 / 휠','무기 선택'],['Q / E / R','스킬 바로 사용'],['Tab','스킬 선택'],['C','카메라 거리'],['H','1인칭 / 3인칭'],['L','마우스 고정 켜기/끄기'],['Esc / P','일시정지']]]);
+  if(touchOn())sets.push(['터치',[['왼쪽 드래그','이동'],['오른쪽 드래그','조준'],['발사 버튼','누르고 있으면 연사'],['오른쪽 버튼들',inf?'점프 · 대시 · 잠복 · 확대 · 장전 · 무기':'확대 · 장전 · 무기'+(heli?' · 상승/하강(왼쪽)':'')],['위쪽 버튼','가방 · 시점 · 정지'],['상자 열기','상자 근처에서 나타남']]]);
+  for(const [title,rows] of sets){const h=document.createElement('h4');h.textContent=title;el.append(h);const g=document.createElement('div');g.className='keys';
+    for(const [k,d] of rows){const r=document.createElement('div');const kb=document.createElement('kbd');kb.textContent=k;const sp=document.createElement('span');sp.textContent=d;r.append(kb,sp);g.append(r);}el.append(g);}
+}
+function setPause(v){if(G.state!=='play'&&v)return;G.paused=v;$('#pause').hidden=!v;if(v)renderPauseKeys();fireHeld=false;if(!v){tryLock();last=performance.now();}updateCursor();}
 addEventListener('keydown',e=>{
   if(e.target&&e.target.tagName==='INPUT')return;
   keys[e.code]=true;
