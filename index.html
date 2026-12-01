@@ -118,7 +118,7 @@ details.keys b{color:var(--hud);font-weight:500}
 .sk .t{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;z-index:2}
 .sk.ready{border-color:var(--hud)} .sk.act{border-color:var(--ally);box-shadow:inset 0 0 0 1px var(--ally)}
 .sk.sel{outline:2px solid var(--amber);outline-offset:2px}
-.sk.sel::after{content:"SPACE";position:absolute;right:3px;top:4px;font-size:9px;letter-spacing:.06em;color:var(--ink);background:var(--amber);padding:1px 3px;z-index:3}
+.sk.sel::after{content:var(--spk,"SPACE");position:absolute;right:3px;top:4px;font-size:9px;letter-spacing:.06em;color:var(--ink);background:var(--amber);padding:1px 3px;z-index:3}
 #banner{position:absolute;left:0;right:0;top:24%;text-align:center;font-family:var(--fd);font-size:clamp(30px,5.5vw,60px);color:var(--amber);text-shadow:0 3px 14px rgba(0,0,0,.7);opacity:0;transition:opacity .35s;padding:0 16px}
 #banner small{display:block;font-family:var(--fb);font-weight:500;font-size:clamp(14px,2vw,18px);color:var(--hud);margin-top:8px}
 #warn{position:absolute;left:0;right:0;top:calc(64px + env(safe-area-inset-top,0px));text-align:center;font-family:var(--fb);font-weight:700;font-size:16px;color:var(--red);letter-spacing:.1em;text-shadow:0 0 10px rgba(0,0,0,.8)}
@@ -232,6 +232,16 @@ details.keys b{color:var(--hud);font-weight:500}
 #pauseKeys .keys div{display:flex;gap:8px;align-items:baseline;font-size:13px;color:var(--hud);line-height:1.35}
 #pauseKeys kbd{flex:none;min-width:64px;text-align:center;font-family:var(--fm);font-size:12px;padding:2px 6px;border:1px solid var(--line);border-bottom-width:2px;background:var(--panel);color:var(--amber);border-radius:3px}
 @media (max-width:560px){#pauseKeys .keys{grid-template-columns:1fr}}
+.kbox{width:min(560px,100%);max-height:90vh;overflow:auto}
+#kbList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;margin:10px 0}
+#kbList .kr{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--hud);min-width:0}
+#kbList .kr span{min-width:0}
+#kbList button{flex:none;min-width:88px;padding:5px 8px;font-family:var(--fm);font-size:12px;cursor:pointer;background:var(--panel);color:var(--amber);border:1px solid var(--line);border-bottom-width:2px;border-radius:3px}
+#kbList button.wait{background:var(--amber);color:#1b1a12;border-color:var(--amber)}
+#kbList button.chg{border-color:var(--amber)}
+#kbMsg{min-height:1.4em;font-size:13px;color:var(--dim)!important}
+#kbFixed{font-size:12px;color:var(--dim)!important;margin-top:4px!important}
+@media (max-width:560px){#kbList{grid-template-columns:1fr}}
 .dlg h3{font-family:var(--fd);font-weight:400;font-size:36px;margin:0;color:var(--amber)}
 .dlg p{margin:0;line-height:1.6;color:var(--hud)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-family:var(--fm)}
@@ -298,6 +308,7 @@ details.keys b{color:var(--hud);font-weight:500}
         <h2>게임 모드</h2>
         <div id="optMode" class="seg"></div>
         <div class="optrow" id="rowBattle"><span class="lab">전투 방식 (무한 웨이브)</span><div id="optBattle" class="seg"></div></div>
+        <div class="optrow" id="rowBalance"><span class="lab">적 규모 (팀전·3팀 혼전)</span><div id="optBalance" class="seg"></div></div>
         <div id="pvpBox" class="pvpbox" hidden>
           <div class="pvprow"><label for="pvpNick">닉네임</label><input id="pvpNick" maxlength="12" autocomplete="off"></div>
           <div class="pvprow"><label for="pvpCode">방 코드</label><input id="pvpCode" maxlength="20" autocomplete="off"></div>
@@ -320,18 +331,20 @@ details.keys b{color:var(--hud);font-weight:500}
         <div class="optrow"><span class="lab">탄약을 다 썼을 때</span><div id="optReload" class="seg"></div></div>
         <div class="optrow"><span class="lab">효과음</span><div id="optSfx" class="seg"></div></div>
         <div class="optrow" id="rowSfxVol"><span class="lab">효과음 크기</span><div id="optSfxVol" class="seg"></div></div>
-        <div class="optrow"><span class="lab">마우스 고정 (게임 중 L키로 전환)</span><div id="optMouse" class="seg"></div></div>
-        <div class="optrow"><span class="lab">시점 (게임 중 H키로 전환)</span><div id="optView" class="seg"></div></div>
+        <div class="optrow"><span class="lab">조작 키</span><button id="kbOpen" class="ghost" type="button">조작 키 설정 (키 바꾸기)</button></div>
+        <div class="optrow"><span class="lab" id="labMouse">마우스 고정 (게임 중 L키로 전환)</span><div id="optMouse" class="seg"></div></div>
+        <div class="optrow"><span class="lab" id="labView">시점 (게임 중 H키로 전환)</span><div id="optView" class="seg"></div></div>
         <div class="optrow"><span class="lab">잠복 추적</span><div id="optHideTrack" class="seg"></div></div>
         <div class="optrow"><span class="lab">모바일 터치 버튼</span><div id="optTouch" class="seg"></div></div>
         <div class="optrow"><span class="lab">적 체력 배율</span><div id="optHpFoe" class="seg"></div></div>
         <div class="optrow"><span class="lab">내 체력 배율 (온라인 대전 제외)</span><div id="optHpMe" class="seg"></div></div>
         <div class="optrow" id="rowSquad"><span class="lab">보병 편성</span><div id="optSquad" class="seg"></div></div>
-        <div class="optrow" id="rowSquadMove"><span class="lab">분대원 이동 (게임 중 G키로 전환)</span><div id="optSquadMove" class="seg"></div></div>
+        <div class="optrow" id="rowSquadMove"><span class="lab" id="labSquadMove">분대원 이동 (게임 중 G키로 전환)</span><div id="optSquadMove" class="seg"></div></div>
         <button id="reroll" class="ghost" type="button">같은 지형 종류로 새 지도 만들기</button>
         <button id="startBtn" class="go" type="button">출격</button>
         <details class="keys">
           <summary>조작법</summary>
+          <p>아래는 기본 키예요. 메뉴의 <b>조작 키 설정</b>이나 일시정지 화면에서 원하는 키로 바꿀 수 있어요.</p>
           <p><b>전차 · 함선</b> W/S 전진·후진 (함선은 속도 단계 조절), A/D 선회, 마우스로 조준, 좌클릭 발사, 우클릭 확대</p>
           <p><b>전투기</b> W/S 추력, 마우스를 움직인 방향으로 기체가 따라감, A/D 롤</p>
           <p><b>보병</b> WASD로 보는 방향 기준 이동, V 대시(달리기), Shift 잠복(앉기), 스페이스 점프(창문이나 옥상에서 뛰어내릴 수 있어요, 높으면 낙하 피해), 스킬은 Q/E/R, 우클릭 조준(저격수는 조준경). 분대원이 따라오며 가까운 적을 쏩니다. 소총탄은 장갑 차량에 거의 안 들어가니 대전차 로켓이나 대물 저격총을 쓰세요. 적 병사의 머리를 맞히면 헤드샷(피해 5배·적 병사 즉사, 점수 2배)이고, G키로 분대원을 나를 따라오게 할지 자유롭게 움직이게 할지 바꿀 수 있어요. V키로 엎드리면 집 안이나 나무·건물 옆에서 잠복해 적에게 들키지 않고, 쏘면 잠시 발각됩니다. 집 안에서는 창문 너머로 쏘 수 있어요.</p>
@@ -346,7 +359,8 @@ details.keys b{color:var(--hud);font-weight:500}
 </div>
 
 <div id="armory" class="dlg" hidden><div class="box abox"><h3>가방 · 총기 강화</h3><div id="armList"></div><p id="armMsg"></p><div class="row2"><button class="go" id="armClose" type="button">닫기 (B)</button></div></div></div>
-<div id="pause" class="dlg" hidden><div class="box pbox"><h3>일시정지</h3><p>화면을 클릭하거나 계속하기를 누르면 전투가 재개됩니다.</p><div id="pauseKeys"></div><div class="row2"><button class="go" id="resumeBtn" type="button">계속하기</button><button class="ghost" id="quitBtn" type="button">메뉴로</button></div></div></div>
+<div id="pause" class="dlg" hidden><div class="box pbox"><h3>일시정지</h3><p>화면을 클릭하거나 계속하기를 누르면 전투가 재개됩니다.</p><div id="pauseKeys"></div><div class="row2"><button class="go" id="resumeBtn" type="button">계속하기</button><button class="ghost" id="pKeysBtn" type="button">조작 키 설정</button><button class="ghost" id="quitBtn" type="button">메뉴로</button></div></div></div>
+<div id="keybind" class="dlg" hidden><div class="box kbox"><h3>조작 키 설정</h3><p>바꿀 동작의 키 버튼을 누른 뒤 새 키를 누르세요. 이미 쓰는 키를 고르면 두 동작의 키가 서로 바뀝니다. Esc는 취소.</p><div id="kbList"></div><p id="kbMsg"></p><p id="kbFixed">고정 키: Esc 일시정지 · 1~9 무기 선택 · 마우스 (발사/조준) · 방향키 이동</p><div class="row2"><button class="go" id="kbDone" type="button">완료</button><button class="ghost" id="kbReset" type="button">기본값으로</button></div></div></div>
 <div id="over" class="dlg" hidden><div class="box"><h3 id="oTitle">격파됨</h3><p id="oSub"></p><div class="stats"><div><small>도달 웨이브</small><b id="oWave">0</b></div><div><small>격파</small><b id="oKills">0</b></div><div><small>점수</small><b id="oScore">0</b></div></div><div class="row2"><button class="go" id="retryBtn" type="button">다시 출격</button><button class="ghost" id="menuBtn" type="button">설정 바꾸기</button></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -515,6 +529,7 @@ const RELOADS={auto:{name:'자동 재장전'},manual:{name:'수동 (F키)'}};
 const SFXS={off:{name:'없음'},on:{name:'켜기'}};const SFXVOLS={'30':{name:'작게'},'60':{name:'보통'},'100':{name:'크게'}};
 const HPMULS={'1':{name:'×1'},'3':{name:'×3'},'5':{name:'×5'},'10':{name:'×10'}};
 const TOUCHUIS={auto:{name:'자동 (터치 기기)'},on:{name:'항상 보이기'},off:{name:'끄기'}};
+const BALANCES={off:{name:'기본'},on:{name:'아군만큼 대등하게'}};
 const BATTLES={orig:{name:'원본 (나 vs 적)'},team:{name:'팀전 (아군 AI와 함께)'},tri:{name:'3팀 혼전'},ffa:{name:'개인전 (모두가 서로 싸움)'}};
 const FACS=[null,{n:'붉은 세력',c:'#ff5a44'},{n:'보라 세력',c:'#c07cff'},{n:'주황 세력',c:'#ffa83a'},{n:'초록 세력',c:'#8fe06a'}];
 const HIDETRACK={off:{name:'끄기'},on:{name:'켜기 (숨어도 천천히 추적)'}};
@@ -603,7 +618,7 @@ const EV={
 const MODES={wave:{name:'웨이브 (AI 적)'},horde:{name:'인해전술 (무한 보병 돌격)'},pvp:{name:'온라인 대전 (PvP)'}};
 const PVPTEAMS={ffa:{name:'개인전 (1:1:1…)'},team:{name:'팀전 (빨강 vs 파랑)'}};
 const TEAMPICK={auto:{name:'자동'},red:{name:'빨강'},blue:{name:'파랑'}};
-const S={sfx:'off',sfxVol:'60',battle:'orig',touchUI:'auto',hideTrack:'off',view:'third',hpFoe:'1',hpMe:'1',bldg:'off',mouseLock:'on',cls:'ship',type:1,terrain:'coast',time:'day',size:'normal',diff:'normal',reload:'auto',paint:'std',wave:'normal',squadMode:'squad',squadMove:'follow',foeCls:'mine',foeVar:'random',mode:'wave',pvpCode:'main',pvpTeam:'ffa',teamPick:'auto',hordeSize:'big',model:'base',nick:'',seed:(Math.random()*1e6)|0};
+const S={keymap:{},balance:'off',sfx:'off',sfxVol:'60',battle:'orig',touchUI:'auto',hideTrack:'off',view:'third',hpFoe:'1',hpMe:'1',bldg:'off',mouseLock:'on',cls:'ship',type:1,terrain:'coast',time:'day',size:'normal',diff:'normal',reload:'auto',paint:'std',wave:'normal',squadMode:'squad',squadMove:'follow',foeCls:'mine',foeVar:'random',mode:'wave',pvpCode:'main',pvpTeam:'ffa',teamPick:'auto',hordeSize:'big',model:'base',nick:'',seed:(Math.random()*1e6)|0};
 try{const s=JSON.parse(localStorage.getItem('steelfront.settings')||'null');if(s&&CLASSES[s.cls]&&TERRAINS[s.terrain])Object.assign(S,s,{seed:(Math.random()*1e6)|0});}catch(e){}
 function saveSettings(){try{localStorage.setItem('steelfront.settings',JSON.stringify(S));}catch(e){}}
 function getBest(){try{return JSON.parse(localStorage.getItem('steelfront.best')||'{}');}catch(e){return {};}}
@@ -2202,16 +2217,17 @@ function startWave(n){
   const base=DIFFS[S.diff];
   DIFF=Object.assign({},base,{dmg:base.dmg*(1+(n-1)*.04),acc:base.acc*Math.max(.5,1-(n-1)*.01)});
   const list=waveComposition(n);
-  list.forEach((k,i)=>G.sched.push({t:i*.35,fn:()=>spawnEnemy(k,n)}));
-  let allyN=0;
+  let allyN=0,extra=0;const pool=list.filter(k=>{const bk=k.split(':')[0];return EK[bk]&&!EK[bk].boss&&bk!=='kamikaze';});
   if(G.battle==='team'||G.battle==='tri'){
     const have=G.allies.filter(a=>a.alive&&a.wave).length;allyN=Math.max(0,Math.min(26-have,Math.round(list.length*(G.battle==='team'?.7:.5))));
-    const pool=list.filter(k=>{const bk=k.split(':')[0];return EK[bk]&&!EK[bk].boss&&bk!=='kamikaze';});
     for(let i=0;i<allyN;i++){const k=pool.length?pick(pool):'tank';G.sched.push({t:.2+i*.4,fn:()=>spawnEnemy(k,n,null,{team:'ally'})});}
+    // 대등 모드: 내 팀(나 + 살아 있는 아군 + 새 아군)만큼 적도 나옴 · 3팀 혼전은 적 세력마다 그만큼
+    if(S.balance==='on'){const mine=1+have+allyN,want=Math.min(70,G.battle==='tri'?mine*2:mine);while(list.length<want&&pool.length){list.push(pick(pool));extra++;}}
   }
+  list.forEach((k,i)=>G.sched.push({t:i*.3,fn:()=>spawnEnemy(k,n)}));
   const boss=list.some(k=>{const bk=k.split(':')[0];return EK[bk]&&EK[bk].boss&&!(EV[k]&&EV[k].boss===false);});
   const mainName={ship:'적 함선',carrier:'적 항모 함대',tank:'적 기갑부대',jet:'적 항공기',infantry:'적 보병',heli:'적 헬기',kamikaze:'가미카제기'}[list.cls]+(list.vname?` (${list.vname})`:'');
-  banner(`웨이브 ${n}`,(boss?'대형 표적 접근 · ':'')+`적 ${list.length}기 접근 · ${mainName} ${list.mainPct}%`+(allyN?` · 아군 지원 ${allyN}기`:'')+(G.battle==='ffa'?' · 적들끼리도 싸워요':G.battle==='tri'?' · 적 2개 세력이 서로도 싸워요':''),2.6);
+  banner(`웨이브 ${n}`,(boss?'대형 표적 접근 · ':'')+`적 ${list.length}기 접근 · ${mainName} ${list.mainPct}%`+(allyN?` · 아군 지원 ${allyN}기`:'')+(extra?` · 대등 모드 적 +${extra}`:'')+(G.battle==='ffa'?' · 적들끼리도 싸워요':G.battle==='tri'?' · 적 2개 세력이 서로도 싸워요':''),2.6);
 }
 
 // ================= ENEMIES =================
@@ -3006,7 +3022,7 @@ function useSkill(i){
 function buildHUD(){
   const p=G.player,we=$('#weapons'),se=$('#skills');we.innerHTML='';se.innerHTML='';we.classList.toggle('many',p.w.length>4);
   p.w.forEach((w,i)=>{const b=document.createElement('button');b.type='button';b.className='slot';b.innerHTML=`<span class="k">${i+1}</span><span class="n"></span><span class="s"></span><span class="a"></span><i class="cd"></i>`;b.querySelector('.n').textContent=w.def.name;b.querySelector('.s').textContent=w.def.sub;b.addEventListener('pointerdown',e=>{e.stopPropagation();if(G.player.wi===i)reloadWeapon(w);selWeapon(i);});w.el=b;we.append(b);});
-  p.sk.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.className='sk';b.innerHTML=`<span class="k">${'QER'[i]}</span><span class="n"></span><i class="ov"></i><span class="t"></span>`;b.querySelector('.n').textContent=s.def.name;b.title=s.def.desc;b.addEventListener('pointerdown',e=>{e.stopPropagation();useSkill(i);});s.el=b;se.append(b);});
+  p.sk.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.className='sk';b.innerHTML=`<span class="k">${kk(['KeyQ','KeyE','KeyR'][i])}</span><span class="n"></span><i class="ov"></i><span class="t"></span>`;b.querySelector('.n').textContent=s.def.name;b.title=s.def.desc;b.addEventListener('pointerdown',e=>{e.stopPropagation();useSkill(i);});s.el=b;se.append(b);});
   $('#hName').textContent=`${p.T.name} · ${CLASSES[p.cls].name}`+(S.paint!=='std'?` · ${p.paintName}`:'');
 }
 let hudT=0;
@@ -3567,8 +3583,8 @@ function tryLock(){if(isTouch||S.mouseLock!=='on'||ML.failed)return;try{if(!glc.
 function virtLock(){return S.mouseLock==='on'&&!isTouch&&G.state==='play'&&!G.paused&&document.pointerLockElement!==glc;}
 function setMouseLock(v){
   S.mouseLock=v?'on':'off';saveSettings();
-  if(v){tryLock();pushFeed('마우스 고정 켜짐 · L키로 해제');}
-  else{if(document.pointerLockElement===glc){ML.quiet=true;try{document.exitPointerLock();}catch(e){}}pushFeed('마우스 고정 꺼짐 · 마우스를 누른 채 끌어서 시점 이동 · L키로 다시 고정');}
+  if(v){tryLock();pushFeed(`마우스 고정 켜짐 · ${kk('KeyL')}키로 해제`);}
+  else{if(document.pointerLockElement===glc){ML.quiet=true;try{document.exitPointerLock();}catch(e){}}pushFeed(`마우스 고정 꺼짐 · 마우스를 누른 채 끌어서 시점 이동 · ${kk('KeyL')}키로 다시 고정`);}
   updateCursor();
 }
 function updateCursor(){const c=virtLock()?'none':'';if(glc.style.cursor!==c)glc.style.cursor=c;}
@@ -3583,21 +3599,66 @@ let hadLock=false;
 document.addEventListener('pointerlockchange',()=>{const l=document.pointerLockElement===glc;if(l)hadLock=true;else if(ML.quiet)ML.quiet=false;else if(hadLock&&G.state==='play'&&!G.paused)setPause(true);updateCursor();});
 document.addEventListener('pointerlockerror',lockFail);
 document.documentElement.addEventListener('mouseleave',()=>{ML.inside=false;});
+
+const KEYSLOTS=[['KeyW','앞으로 · 추력 올리기'],['KeyS','뒤로 · 추력 내리기'],['KeyA','왼쪽 · 선회 · 롤'],['KeyD','오른쪽 · 선회 · 롤'],
+ ['KeyV','대시 (누르고 있기)'],['ShiftLeft','잠복 (보병) · 상승 (헬기)'],['Space','점프 (보병) · 선택 스킬'],['KeyZ','하강 (헬기)'],
+ ['KeyQ','스킬 1'],['KeyE','스킬 2'],['KeyR','스킬 3'],['Tab','스킬 선택'],['KeyF','재장전'],['KeyX','상자 열기'],['KeyB','가방 · 총기 강화'],
+ ['KeyG','분대원 이동 방식'],['KeyC','카메라 거리'],['KeyH','1인칭 / 3인칭'],['KeyL','마우스 고정'],['KeyP','일시정지']];
+const KEYFIXED=new Set(['Escape','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','MetaLeft','MetaRight']);
+function kmClean(){if(!S.keymap||typeof S.keymap!=='object')S.keymap={};const ok=new Set(KEYSLOTS.map(k=>k[0]));for(const k in S.keymap){if(!ok.has(k)||typeof S.keymap[k]!=='string'||KEYFIXED.has(S.keymap[k])||S.keymap[k]===k)delete S.keymap[k];}}
+function kb(slot){return (S.keymap&&S.keymap[slot])||slot;}
+function kn(code){const M={Space:'스페이스',ShiftLeft:'왼쪽 Shift',ShiftRight:'오른쪽 Shift',ControlLeft:'왼쪽 Ctrl',ControlRight:'오른쪽 Ctrl',AltLeft:'왼쪽 Alt',AltRight:'오른쪽 Alt',Tab:'Tab',CapsLock:'CapsLock',Enter:'Enter',Backspace:'Backspace',Backquote:'`',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Backslash:'\\',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Digit0:'0',Insert:'Insert',Delete:'Delete',Home:'Home',End:'End',PageUp:'PageUp',PageDown:'PageDown'};
+ if(M[code])return M[code];if(/^Key[A-Z]$/.test(code))return code.slice(3);if(/^Digit\d$/.test(code))return code.slice(5);if(code==='Escape')return 'Esc';if(/^Arrow/.test(code))return {ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'}[code];if(/^Numpad/.test(code))return '숫자패드 '+code.slice(6);return code;}
+function kk(slot){return kn(kb(slot));}
+function kkS(slot){const c=kb(slot);return c==='ShiftLeft'&&slot==='ShiftLeft'?'Shift':kn(c);}
+// physical code -> logical (default) code; null = ignore
+function mapKey(code){
+  if(KEYFIXED.has(code))return code;
+  for(const [slot] of KEYSLOTS){if(kb(slot)===code)return slot;}
+  if(code==='ShiftRight'&&kb('ShiftLeft')==='ShiftLeft')return 'ShiftLeft';
+  for(const [slot] of KEYSLOTS){if(slot===code)return null;}// default key of a slot that moved elsewhere
+  return code;
+}
+let kbWait=null;
+function kbLabels(){
+  try{document.documentElement.style.setProperty('--spk','"'+kk('Space').replace(/"/g,'')+'"');}catch(e){}
+  const set=(id,t)=>{const e=$(id);if(e)e.textContent=t;};
+  set('#labMouse',`마우스 고정 (게임 중 ${kk('KeyL')}키로 전환)`);set('#labView',`시점 (게임 중 ${kk('KeyH')}키로 전환)`);set('#labSquadMove',`분대원 이동 (게임 중 ${kk('KeyG')}키로 전환)`);
+  set('#armClose',`닫기 (${kk('KeyB')})`);
+  if(typeof G!=='undefined'&&G.player&&typeof buildHUD==='function'){document.querySelectorAll('#skills .sk .k').forEach((e,i)=>{e.textContent=kk(['KeyQ','KeyE','KeyR'][i]||'KeyQ');});}
+}
+function renderKeybind(){
+  const el=$('#kbList');el.textContent='';
+  for(const [slot,name] of KEYSLOTS){const r=document.createElement('div');r.className='kr';const sp=document.createElement('span');sp.textContent=name;const b=document.createElement('button');b.type='button';
+    b.textContent=kbWait===slot?'키를 누르세요…':kk(slot);if(kbWait===slot)b.classList.add('wait');if(kb(slot)!==slot)b.classList.add('chg');
+    b.addEventListener('click',e=>{e.stopPropagation();kbWait=kbWait===slot?null:slot;$('#kbMsg').textContent=kbWait?`'${name}'에 쓸 키를 누르세요 (Esc 취소)`:'';renderKeybind();});
+    r.append(sp,b);el.append(r);}
+}
+function kbAssign(slot,code){
+  if(KEYFIXED.has(code)){$('#kbMsg').textContent=`${kn(code)} 키는 고정 키라서 쓸 수 없어요.`;return false;}
+  const prev=kb(slot);let other=null;for(const [s2] of KEYSLOTS){if(s2!==slot&&kb(s2)===code)other=s2;}
+  const setK=(s,c)=>{if(c===s)delete S.keymap[s];else S.keymap[s]=c;};
+  setK(slot,code);let msg=`${KEYSLOTS.find(k=>k[0]===slot)[1]} → ${kn(code)}`;
+  if(other){setK(other,prev);msg+=` · ${KEYSLOTS.find(k=>k[0]===other)[1]}은(는) ${kn(prev)}(으)로 바뀜`;}
+  saveSettings();kbLabels();$('#kbMsg').textContent=msg;return true;
+}
+function openKeybind(){kmClean();kbWait=null;$('#kbMsg').textContent='';renderKeybind();$('#keybind').hidden=false;if(typeof updateCursor==='function')updateCursor();}
+function closeKeybind(){kbWait=null;$('#keybind').hidden=true;if(G.state!=='play'&&typeof renderMenu==='function')try{renderMenu();}catch(e){}if(!$('#pause').hidden)renderPauseKeys();kbLabels();if(typeof updateCursor==='function')updateCursor();}
 function renderPauseKeys(){
   const el=$('#pauseKeys');if(!el)return;const p=G.player;el.textContent='';if(!p)return;
   const C=CLASSES[p.cls],inf=p.cls==='infantry',heli=p.cls==='heli',air=p.domain==='air'&&!heli;
   const sets=[];
-  if(inf)sets.push([`${C.name} 조작`,[['W A S D','보는 방향 기준 이동'],['마우스','조준'],['좌클릭','발사 (근접 무기는 공격)'],['우클릭','조준 / 저격 조준경'],['V (누르고 있기)','대시 (달리기)'],['Shift','잠복 (앉기) 켜기/끄기'],['스페이스','점프 · 창문/옥상에서 뛰어내리기'],['X','건물 안 보급상자 열기'],['B','가방 · 총기 강화'],['F','재장전']]]);
-  else if(heli)sets.push([`${C.name} 조작`,[['W A S D','보는 방향 기준 이동'],['Shift','상승'],['Z','하강 (떼면 고도 유지)'],['마우스','포탑 조준'],['좌클릭','발사'],['우클릭','확대'],['스페이스','선택된 스킬 사용'],['F','재장전']]]);
-  else if(air)sets.push([`${C.name} 조작`,[['W / S','추력 올리기 / 내리기'],['마우스','움직인 방향으로 기체가 따라감'],['A / D','롤 (기울이기)'],['좌클릭','발사 · 미사일은 잠금 후'],['우클릭','확대'],['스페이스','선택된 스킬 사용'],['F','재장전']]]);
-  else sets.push([`${C.name} 조작`,[['W / S',p.domain==='sea'?'속도 단계 올리기 / 내리기':'전진 / 후진'],['A / D','선회'],['마우스','포탑 조준'],['좌클릭','발사'],['우클릭','확대'],['스페이스','선택된 스킬 사용'],['F','재장전']]]);
-  sets.push(['공통',[['1~9 / 휠','무기 선택'],['Q / E / R','스킬 바로 사용'],['Tab','스킬 선택'],['C','카메라 거리'],['H','1인칭 / 3인칭'],['L','마우스 고정 켜기/끄기'],['Esc / P','일시정지']]]);
+  if(inf)sets.push([`${C.name} 조작`,[[kk('KeyW')+' '+kk('KeyA')+' '+kk('KeyS')+' '+kk('KeyD'),'보는 방향 기준 이동'],['마우스','조준'],['좌클릭','발사 (근접 무기는 공격)'],['우클릭','조준 / 저격 조준경'],[kk('KeyV')+' (누르고 있기)','대시 (달리기)'],[kkS('ShiftLeft'),'잠복 (앉기) 켜기/끄기'],[kk('Space'),'점프 · 창문/옥상에서 뛰어내리기'],[kk('KeyX'),'건물 안 보급상자 열기'],[kk('KeyB'),'가방 · 총기 강화'],[kk('KeyF'),'재장전']]]);
+  else if(heli)sets.push([`${C.name} 조작`,[[kk('KeyW')+' '+kk('KeyA')+' '+kk('KeyS')+' '+kk('KeyD'),'보는 방향 기준 이동'],[kkS('ShiftLeft'),'상승'],[kk('KeyZ'),'하강 (떼면 고도 유지)'],['마우스','포탑 조준'],['좌클릭','발사'],['우클릭','확대'],[kk('Space'),'선택된 스킬 사용'],[kk('KeyF'),'재장전']]]);
+  else if(air)sets.push([`${C.name} 조작`,[[kk('KeyW')+' / '+kk('KeyS'),'추력 올리기 / 내리기'],['마우스','움직인 방향으로 기체가 따라감'],[kk('KeyA')+' / '+kk('KeyD'),'롤 (기울이기)'],['좌클릭','발사 · 미사일은 잠금 후'],['우클릭','확대'],[kk('Space'),'선택된 스킬 사용'],[kk('KeyF'),'재장전']]]);
+  else sets.push([`${C.name} 조작`,[[kk('KeyW')+' / '+kk('KeyS'),p.domain==='sea'?'속도 단계 올리기 / 내리기':'전진 / 후진'],[kk('KeyA')+' / '+kk('KeyD'),'선회'],['마우스','포탑 조준'],['좌클릭','발사'],['우클릭','확대'],[kk('Space'),'선택된 스킬 사용'],[kk('KeyF'),'재장전']]]);
+  sets.push(['공통',[['1~9 / 휠','무기 선택'],[kk('KeyQ')+' / '+kk('KeyE')+' / '+kk('KeyR'),'스킬 바로 사용'],[kk('Tab'),'스킬 선택'],[kk('KeyC'),'카메라 거리'],[kk('KeyH'),'1인칭 / 3인칭'],[kk('KeyL'),'마우스 고정 켜기/끄기'],['Esc / '+kk('KeyP'),'일시정지']]]);
   if(touchOn())sets.push(['터치',[['왼쪽 드래그','이동'],['오른쪽 드래그','조준'],['발사 버튼','누르고 있으면 연사'],['오른쪽 버튼들',inf?'점프 · 대시 · 잠복 · 확대 · 장전 · 무기':'확대 · 장전 · 무기'+(heli?' · 상승/하강(왼쪽)':'')],['위쪽 버튼','가방 · 시점 · 정지'],['상자 열기','상자 근처에서 나타남']]]);
   for(const [title,rows] of sets){const h=document.createElement('h4');h.textContent=title;el.append(h);const g=document.createElement('div');g.className='keys';
     for(const [k,d] of rows){const r=document.createElement('div');const kb=document.createElement('kbd');kb.textContent=k;const sp=document.createElement('span');sp.textContent=d;r.append(kb,sp);g.append(r);}el.append(g);}
 }
 function setPause(v){if(G.state!=='play'&&v)return;G.paused=v;$('#pause').hidden=!v;if(v)renderPauseKeys();fireHeld=false;if(!v){tryLock();last=performance.now();}updateCursor();}
-addEventListener('keydown',e=>{
+function onKeyDown(e){
   if(e.target&&e.target.tagName==='INPUT')return;
   keys[e.code]=true;
   if(!$('#armory').hidden){if(e.code==='Escape'||e.code==='KeyB')closeArmory();return;}
@@ -3607,7 +3668,7 @@ addEventListener('keydown',e=>{
   if(G.paused)return;
   if(/^Digit[1-9]$/.test(e.code))selWeapon(+e.code.slice(5)-1);
   if(e.code==='KeyX'&&G.lootNear){openLoot(G.lootNear.b,G.lootNear.L);return;}
-  if(e.code==='KeyH'&&!e.repeat){S.view=S.view==='first'?'third':'first';saveSettings();pushFeed(S.view==='first'?'1인칭 시점 · H키로 전환':'3인칭 시점 · H키로 전환');return;}
+  if(e.code==='KeyH'&&!e.repeat){S.view=S.view==='first'?'third':'first';saveSettings();pushFeed(S.view==='first'?`1인칭 시점 · ${kk('KeyH')}키로 전환`:`3인칭 시점 · ${kk('KeyH')}키로 전환`);return;}
   if(e.code==='KeyQ')useSkill(0);if(e.code==='KeyE')useSkill(1);if(e.code==='KeyR')useSkill(2);
   if(e.code==='Tab'&&G.player){e.preventDefault();const n=G.player.sk.length;G.player.si=(G.player.si+(e.shiftKey?n-1:1))%n;}
   if(e.code==='KeyF'&&G.player)reloadWeapon(G.player.w[G.player.wi]);
@@ -3616,8 +3677,19 @@ addEventListener('keydown',e=>{
   if(e.code==='Space'&&G.player){e.preventDefault();if(!e.repeat){if(G.player.cls==='infantry')G.player.wantJump=true;else useSkill(G.player.si);}}
   if(e.code==='KeyL'&&!e.repeat){setMouseLock(S.mouseLock!=='on');return;}
   if(e.code==='KeyC'){G.camScale=G.camScale===1?1.6:G.camScale===1.6?.75:1;}
+}
+addEventListener('keydown',ev=>{
+  if(!$('#keybind').hidden){
+    if(kbWait){ev.preventDefault();ev.stopPropagation();if(ev.code==='Escape'){kbWait=null;$('#kbMsg').textContent='취소했어요.';}else if(kbAssign(kbWait,ev.code))kbWait=null;renderKeybind();}
+    else if(ev.code==='Escape'){ev.preventDefault();closeKeybind();}
+    return;}
+  if(ev.target&&ev.target.tagName==='INPUT')return;
+  const c=mapKey(ev.code);if(c===null){if(ev.code==='Tab'||ev.code==='Space')ev.preventDefault();return;}
+  if(c==='Tab'||c==='Space'||ev.code==='Tab'||ev.code==='Space')ev.preventDefault();
+  if(c!==ev.code&&/^Alt|^Control/.test(ev.code))ev.preventDefault();
+  onKeyDown({code:c,repeat:ev.repeat,target:ev.target,shiftKey:ev.shiftKey,preventDefault:()=>ev.preventDefault()});
 });
-addEventListener('keyup',e=>{keys[e.code]=false;});
+addEventListener('keyup',ev=>{const c=mapKey(ev.code);if(c!==null)keys[c]=false;keys[ev.code]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;fireHeld=false;});
 glc.addEventListener('mousedown',e=>{if(G.state!=='play')return;if(G.paused){setPause(false);return;}if(document.pointerLockElement!==glc)tryLock();if(e.button===0)fireHeld=true;if(e.button===2)G.zoom=true;});
 addEventListener('mouseup',e=>{if(e.button===0)fireHeld=false;if(e.button===2)G.zoom=false;});
@@ -3665,6 +3737,10 @@ $('#armClose').addEventListener('click',()=>closeArmory());$('#tBag').addEventLi
  const d=$('#tDash');const on=e=>{e.preventDefault();e.stopPropagation();keys.KeyV=true;d.classList.add('on');},off=()=>{keys.KeyV=false;d.classList.remove('on');};
  d.addEventListener('pointerdown',on);d.addEventListener('pointerup',off);d.addEventListener('pointercancel',off);d.addEventListener('pointerleave',off);}
 $('#resumeBtn').addEventListener('click',()=>setPause(false));
+$('#kbOpen').addEventListener('click',openKeybind);$('#pKeysBtn').addEventListener('click',openKeybind);
+$('#kbDone').addEventListener('click',closeKeybind);
+$('#kbReset').addEventListener('click',()=>{S.keymap={};kbWait=null;saveSettings();kbLabels();renderKeybind();$('#kbMsg').textContent='모든 키를 기본값으로 되돌렸어요.';});
+$('#keybind').addEventListener('click',e=>{if(e.target.id==='keybind')closeKeybind();});
 $('#quitBtn').addEventListener('click',()=>toMenu());
 $('#retryBtn').addEventListener('click',()=>{S.seed=S.seed;buildWorld();startGame();});
 $('#menuBtn').addEventListener('click',()=>toMenu());
@@ -3702,7 +3778,7 @@ function renderMenu(){
   for(const [t,g] of fxs){const s=document.createElement('span');s.className=g?'up':'dn';s.textContent=t;pf.append(s);}
   const T=curT();const lo=$('#loadout');lo.innerHTML='';
   (T.weapons||C.weapons).forEach((id,i)=>{const d=mkWeapon(id,T).def;const r=document.createElement('div');r.className='lo';r.innerHTML=`<kbd>${i+1}</kbd><span><span class="n"></span> <small></small></span>`;r.querySelector('.n').textContent=d.name;r.querySelector('small').textContent=d.sub+(T.wmul&&T.wmul[id.split(':')[0]]?` · 특기 ×${T.wmul[id.split(':')[0]]}`:'');lo.append(r);});
-  C.skills.forEach((id,i)=>{const d=SKILLS[id];const r=document.createElement('div');r.className='lo';r.innerHTML=`<kbd>${'QER'[i]}</kbd><span><span class="n"></span> <small></small></span>`;r.querySelector('.n').textContent=d.name;r.querySelector('small').textContent=d.desc;lo.append(r);});
+  C.skills.forEach((id,i)=>{const d=SKILLS[id];const r=document.createElement('div');r.className='lo';r.innerHTML=`<kbd>${kk(['KeyQ','KeyE','KeyR'][i])}</kbd><span><span class="n"></span> <small></small></span>`;r.querySelector('.n').textContent=d.name;r.querySelector('small').textContent=d.desc;lo.append(r);});
   seg($('#optTerrain'),TERRAINS,'terrain',()=>{if(!terrOk(S.cls,S.terrain))S.terrain='coast';buildWorld();renderMenu();setPreview();});
   {const ks=Object.keys(TERRAINS);[...$('#optTerrain').children].forEach((b,i)=>{if(!terrOk(S.cls,ks[i])){b.disabled=true;b.title=CLASSES[S.cls].name+(TERRAINS[ks[i]].noLand?'(은)는 바다 지형에서 출격할 수 없어요':'(은)는 물이 없는 지형에서 출격할 수 없어요');}});}
   seg($('#optTime'),TIMES,'time',()=>{buildWorld();setPreview();});
@@ -3727,14 +3803,15 @@ function renderMenu(){
   if(!SFXS[S.sfx])S.sfx='off';seg($('#optSfx'),SFXS,'sfx',()=>{saveSettings();if(S.sfx==='on'){sfxInit();sfx('pickup');}renderMenu();});
   if(!SFXVOLS[S.sfxVol])S.sfxVol='60';seg($('#optSfxVol'),SFXVOLS,'sfxVol',()=>{saveSettings();if(sfxInit())sfx('shot');});$('#rowSfxVol').hidden=S.sfx!=='on';
   if(!TOUCHUIS[S.touchUI])S.touchUI='auto';seg($('#optTouch'),TOUCHUIS,'touchUI',()=>saveSettings());
-  if(!HIDETRACK[S.hideTrack])S.hideTrack='off';seg($('#optHideTrack'),HIDETRACK,'hideTrack',()=>saveSettings());
+  if(!HIDETRACK[S.hideTrack])S.hideTrack='off';seg($('#optHideTrack'),HIDETRACK,'hideTrack',()=>saveSettings());kmClean();kbLabels();
   if(!VIEWS[S.view])S.view='third';seg($('#optView'),VIEWS,'view',()=>saveSettings());
   if(!HPMULS[S.hpFoe])S.hpFoe='1';seg($('#optHpFoe'),HPMULS,'hpFoe',()=>saveSettings());
   if(!HPMULS[S.hpMe])S.hpMe='1';seg($('#optHpMe'),HPMULS,'hpMe',()=>saveSettings());
   if(!MOUSELOCKS[S.mouseLock])S.mouseLock='on';seg($('#optMouse'),MOUSELOCKS,'mouseLock',()=>saveSettings());
   if(!MODES[S.mode])S.mode='wave';
   seg($('#optMode'),MODES,'mode',()=>{renderMenu();lobbyPresence();});
-  if(!BATTLES[S.battle])S.battle='orig';seg($('#optBattle'),BATTLES,'battle',()=>saveSettings());$('#rowBattle').hidden=S.mode!=='wave';
+  if(!BATTLES[S.battle])S.battle='orig';seg($('#optBattle'),BATTLES,'battle',()=>{saveSettings();renderMenu();});$('#rowBattle').hidden=S.mode!=='wave';
+  if(!BALANCES[S.balance])S.balance='off';seg($('#optBalance'),BALANCES,'balance',()=>saveSettings());$('#rowBalance').hidden=!(S.mode==='wave'&&(S.battle==='team'||S.battle==='tri'));
   $('#pvpBox').hidden=S.mode!=='pvp';
   seg($('#optPvpTeam'),PVPTEAMS,'pvpTeam',()=>renderMenu());
   $('#rowTeamPick').hidden=S.pvpTeam!=='team';
