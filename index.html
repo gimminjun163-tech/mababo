@@ -297,6 +297,7 @@ details.keys b{color:var(--hud);font-weight:500}
       <section class="col">
         <h2>게임 모드</h2>
         <div id="optMode" class="seg"></div>
+        <div class="optrow" id="rowBattle"><span class="lab">전투 방식 (무한 웨이브)</span><div id="optBattle" class="seg"></div></div>
         <div id="pvpBox" class="pvpbox" hidden>
           <div class="pvprow"><label for="pvpNick">닉네임</label><input id="pvpNick" maxlength="12" autocomplete="off"></div>
           <div class="pvprow"><label for="pvpCode">방 코드</label><input id="pvpCode" maxlength="20" autocomplete="off"></div>
@@ -511,6 +512,8 @@ for(const k of ['tank','heavytank','apc','boat','bigship','ecarrier','battery','
 const RELOADS={auto:{name:'자동 재장전'},manual:{name:'수동 (F키)'}};
 const HPMULS={'1':{name:'×1'},'3':{name:'×3'},'5':{name:'×5'},'10':{name:'×10'}};
 const TOUCHUIS={auto:{name:'자동 (터치 기기)'},on:{name:'항상 보이기'},off:{name:'끄기'}};
+const BATTLES={orig:{name:'원본 (나 vs 적)'},team:{name:'팀전 (아군 AI와 함께)'},tri:{name:'3팀 혼전'},ffa:{name:'개인전 (모두가 서로 싸움)'}};
+const FACS=[null,{n:'붉은 세력',c:'#ff5a44'},{n:'보라 세력',c:'#c07cff'},{n:'주황 세력',c:'#ffa83a'},{n:'초록 세력',c:'#8fe06a'}];
 const HIDETRACK={off:{name:'끄기'},on:{name:'켜기 (숨어도 천천히 추적)'}};
 const VIEWS={third:{name:'3인칭'},first:{name:'1인칭'}};
 const MOUSELOCKS={on:{name:'켜기 (클릭하면 고정)'},off:{name:'끄기 (누른 채 끌어서 시점)'}};
@@ -563,7 +566,7 @@ function shipWave(u,len,wid,dt,extra){
   u.pos.y=u.wy;u.model.position.copy(u.pos);u.model.rotation.set(u.wp,u.yaw,u.wr+(extra||0),'YXZ');
 }
 const SQUADMOVES={follow:{name:'나를 따라오기'},free:{name:'자유롭게 (적에게 직접 진격)'}};
-const FOECLS={mine:{name:'기본 (내 병과)'},only:{name:'내 병과만 생성'},random:{name:'랜덤'},kamikaze:{name:'가미카제 비행기'},ship:{name:'전투함'},carrier:{name:'항공모함'},tank:{name:'전차'},infantry:{name:'보병'},heli:{name:'헬기'},jet:{name:'전투기'}};
+const FOECLS={mine:{name:'기본 (내 병과)'},only:{name:'내 병과만 생성'},infonly:{name:'보병만 소환'},random:{name:'랜덤'},kamikaze:{name:'가미카제 비행기'},ship:{name:'전투함'},carrier:{name:'항공모함'},tank:{name:'전차'},infantry:{name:'보병'},heli:{name:'헬기'},jet:{name:'전투기'}};
 const FOEVARS={ship:{corvette:'초계함',destroyer:'구축함',cruiser:'순양함',battleship:'전함'},carrier:{light:'경항모',cv:'정규 항모',cvn:'핵항모'},tank:{light:'경전차',mbt:'주력전차',heavy:'중전차',ifv:'장갑차',spaag:'자주대공포'},infantry:{rifle:'소총병',lmg:'기관총병',rpg:'대전차병',sniper:'저격병'},heli:{attack:'공격헬기',utility:'다목적 헬기',scout:'정찰헬기'},jet:{f16:'경전투기',f15:'제공전투기',f35:'스텔스기',a10:'공격기',bomber:'폭격기'}};
 const VK={ship:{corvette:'boat:corvette',destroyer:'boat:destroyer',cruiser:'boat:cruiser',battleship:'boat:battleship'},carrier:{light:'ecarrier:light',cv:'ecarrier:cv',cvn:'ecarrier:cvn'},tank:{light:'tank:light',mbt:'tank:mbt',heavy:'tank:heavy',ifv:'apc:ifv',spaag:'tank:spaag'},infantry:{rifle:'inf:rifle',lmg:'inf:lmg',rpg:'inf:rpg',sniper:'inf:sniper'},heli:{attack:'heli:attack',utility:'heli:utility',scout:'heli:scout'},jet:{f16:'jet:f16',f15:'jet:f15',f35:'jet:f35',a10:'attacker:a10',bomber:'bomber:bomber'}};
 const MAINW={ship:{'boat:corvette':.35,'boat:destroyer':.35,'boat:cruiser':.2,'boat:battleship':.1},carrier:{'ecarrier:light':.14,'ecarrier:cv':.11,'ecarrier:cvn':.07,'boat:corvette':.3,'boat:destroyer':.38},tank:{'tank:light':.25,'tank:mbt':.35,'tank:heavy':.12,'apc:ifv':.18,'tank:spaag':.1},infantry:{'inf:rifle':.45,'inf:lmg':.2,'inf:rpg':.2,'inf:sniper':.15},heli:{'heli:attack':.5,'heli:utility':.25,'heli:scout':.25},jet:{'jet:f16':.35,'jet:f15':.25,'jet:f35':.15,'attacker:a10':.15,'bomber:bomber':.1}};
@@ -597,7 +600,7 @@ const EV={
 const MODES={wave:{name:'웨이브 (AI 적)'},horde:{name:'인해전술 (무한 보병 돌격)'},pvp:{name:'온라인 대전 (PvP)'}};
 const PVPTEAMS={ffa:{name:'개인전 (1:1:1…)'},team:{name:'팀전 (빨강 vs 파랑)'}};
 const TEAMPICK={auto:{name:'자동'},red:{name:'빨강'},blue:{name:'파랑'}};
-const S={touchUI:'auto',hideTrack:'off',view:'third',hpFoe:'1',hpMe:'1',bldg:'off',mouseLock:'on',cls:'ship',type:1,terrain:'coast',time:'day',size:'normal',diff:'normal',reload:'auto',paint:'std',wave:'normal',squadMode:'squad',squadMove:'follow',foeCls:'mine',foeVar:'random',mode:'wave',pvpCode:'main',pvpTeam:'ffa',teamPick:'auto',hordeSize:'big',model:'base',nick:'',seed:(Math.random()*1e6)|0};
+const S={battle:'orig',touchUI:'auto',hideTrack:'off',view:'third',hpFoe:'1',hpMe:'1',bldg:'off',mouseLock:'on',cls:'ship',type:1,terrain:'coast',time:'day',size:'normal',diff:'normal',reload:'auto',paint:'std',wave:'normal',squadMode:'squad',squadMove:'follow',foeCls:'mine',foeVar:'random',mode:'wave',pvpCode:'main',pvpTeam:'ffa',teamPick:'auto',hordeSize:'big',model:'base',nick:'',seed:(Math.random()*1e6)|0};
 try{const s=JSON.parse(localStorage.getItem('steelfront.settings')||'null');if(s&&CLASSES[s.cls]&&TERRAINS[s.terrain])Object.assign(S,s,{seed:(Math.random()*1e6)|0});}catch(e){}
 function saveSettings(){try{localStorage.setItem('steelfront.settings',JSON.stringify(S));}catch(e){}}
 function getBest(){try{return JSON.parse(localStorage.getItem('steelfront.best')||'{}');}catch(e){return {};}}
@@ -1602,7 +1605,7 @@ function infAI(e,dt,t){
     e.see=false;
     if(t){const d=e.pos.distanceTo(t.pos);if(d<1300&&!(t===p&&p.hidden&&d>45)){const eye=_a.set(e.pos.x,e.pos.y+1.5,e.pos.z);e.see=hasLOS(eye,t.c);}}
     if(e.see&&t===p)G.intel={pos:p.pos.clone(),t:G.time};}
-  const intel=G.intel&&G.time-G.intel.t<30&&e.pos.distanceTo(G.intel.pos)<900?G.intel:null;
+  const intel=e.team==='enemy'&&G.intel&&G.time-G.intel.t<30&&e.pos.distanceTo(G.intel.pos)<900?G.intel:null;
   let goal=null,keep=4,spd=1;
   const R=e.fireMode==='sniper'?380:e.rpg?140:85;
   if(e.see&&t){
@@ -2069,7 +2072,7 @@ function startGame(){
   $('#menu').hidden=true;$('#over').hidden=true;$('#pause').hidden=true;$('#hud').hidden=false;
   $('#touch').hidden=!touchOn();document.body.classList.toggle('touchui',touchOn());{const inf=G.player.cls==='infantry';$('#tJump').hidden=$('#tDash').hidden=$('#tBag').hidden=!inf;}$('#tLoot').hidden=true;$('#tHide').hidden=G.player.cls!=='infantry';$('#tUp').hidden=$('#tDown').hidden=G.player.cls!=='heli';
   buildHUD();
-  banner('작전 개시',`${G.player.T.name} · ${TERRAINS[S.terrain].name} · ${DIFF.name} · ${G.horde?'인해전술 무한 웨이브':'무한 웨이브'}`,3);
+  banner('작전 개시',`${G.player.T.name} · ${TERRAINS[S.terrain].name} · ${DIFF.name} · ${G.horde?'인해전술 무한 웨이브':'무한 웨이브'}${G.battle&&G.battle!=='orig'?' · '+BATTLES[G.battle].name:''}`,3);
   tryLock();
 }
 function clearBattle(){
@@ -2087,15 +2090,17 @@ function toMenu(){glc.style.cursor='';if(document.pointerLockElement===glc){ML.q
 }
 function waveComposition(n){
   let total=Math.min(30,Math.round((3+n*1.7)*DIFF.count));
-  let cls=!S.foeCls||S.foeCls==='mine'||S.foeCls==='only'?G.player.cls:S.foeCls==='random'?pick(TP.noLand?['ship','carrier','jet','heli']:TP.noSea?['tank','infantry','jet','heli']:['ship','carrier','tank','infantry','jet','heli']):S.foeCls;
+  const infOnly=S.foeCls==='infonly';
+  if(infOnly)total=Math.min(40,Math.round(total*1.3));
+  let cls=infOnly?'infantry':!S.foeCls||S.foeCls==='mine'||S.foeCls==='only'?G.player.cls:S.foeCls==='random'?pick(TP.noLand?['ship','carrier','jet','heli']:TP.noSea?['tank','infantry','jet','heli']:['ship','carrier','tank','infantry','jet','heli']):S.foeCls;
   let MAIN=cls==='kamikaze'?{kamikaze:1}:MAINW[cls],vname='';
   if(n<3&&cls==='ship')MAIN={'boat:corvette':.55,'boat:destroyer':.45};
   if(S.foeCls!=='random'&&S.foeVar&&S.foeVar!=='random'&&VK[cls]&&VK[cls][S.foeVar]){const kk=VK[cls][S.foeVar];vname=FOEVARS[cls][S.foeVar];MAIN=cls==='carrier'?{[kk]:.35,'boat:destroyer':.65}:{[kk]:1};}
   const OTHER=Object.assign({},OTHERW[cls==='kamikaze'?G.player.cls:cls],{kamikaze:.1});
-  const share=S.foeCls==='only'?1:rand(.8,1);
+  const share=S.foeCls==='only'||infOnly?1:rand(.8,1);
   const wpick=W=>{const ks=Object.keys(W);let r=Math.random(),acc=0;for(const k of ks){acc+=W[k];if(r<=acc)return k;}return ks[0];};
   const list=[];
-  if(n%5===0&&cls!=='kamikaze'){const boss=cls==='tank'||cls==='infantry'?'heavytank':cls==='jet'||cls==='heli'?'bomber':'bigship';const nb=Math.min(4,1+Math.floor(n/10));for(let i=0;i<nb;i++)list.push(boss);total=Math.max(2,total-4*nb);}
+  if(n%5===0&&cls!=='kamikaze'&&!infOnly){const boss=cls==='tank'||cls==='infantry'?'heavytank':cls==='jet'||cls==='heli'?'bomber':'bigship';const nb=Math.min(4,1+Math.floor(n/10));for(let i=0;i<nb;i++)list.push(boss);total=Math.max(2,total-4*nb);}
   const nMain=Math.round(total*share);let carriers=0;const maxCv=Math.min(3,1+Math.floor(n/4));
   for(let i=0;i<total;i++){let k=i<nMain?wpick(MAIN):wpick(OTHER);if(k.startsWith('ecarrier')){if(carriers>=maxCv)k='boat:destroyer';else carriers++;}list.push(k);}
   for(let i=list.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;const t=list[i];list[i]=list[j];list[j]=t;}
@@ -2109,17 +2114,28 @@ function startWave(n){
   DIFF=Object.assign({},base,{dmg:base.dmg*(1+(n-1)*.04),acc:base.acc*Math.max(.5,1-(n-1)*.01)});
   const list=waveComposition(n);
   list.forEach((k,i)=>G.sched.push({t:i*.35,fn:()=>spawnEnemy(k,n)}));
+  let allyN=0;
+  if(G.battle==='team'||G.battle==='tri'){
+    const have=G.allies.filter(a=>a.alive&&a.wave).length;allyN=Math.max(0,Math.min(26-have,Math.round(list.length*(G.battle==='team'?.7:.5))));
+    const pool=list.filter(k=>{const bk=k.split(':')[0];return EK[bk]&&!EK[bk].boss&&bk!=='kamikaze';});
+    for(let i=0;i<allyN;i++){const k=pool.length?pick(pool):'tank';G.sched.push({t:.2+i*.4,fn:()=>spawnEnemy(k,n,null,{team:'ally'})});}
+  }
   const boss=list.some(k=>{const bk=k.split(':')[0];return EK[bk]&&EK[bk].boss&&!(EV[k]&&EV[k].boss===false);});
   const mainName={ship:'적 함선',carrier:'적 항모 함대',tank:'적 기갑부대',jet:'적 항공기',infantry:'적 보병',heli:'적 헬기',kamikaze:'가미카제기'}[list.cls]+(list.vname?` (${list.vname})`:'');
-  banner(`웨이브 ${n}`,(boss?'대형 표적 접근 · ':'')+`적 ${list.length}기 접근 · ${mainName} ${list.mainPct}%`,2.6);
+  banner(`웨이브 ${n}`,(boss?'대형 표적 접근 · ':'')+`적 ${list.length}기 접근 · ${mainName} ${list.mainPct}%`+(allyN?` · 아군 지원 ${allyN}기`:'')+(G.battle==='ffa'?' · 적들끼리도 싸워요':G.battle==='tri'?' · 적 2개 세력이 서로도 싸워요':''),2.6);
 }
 
 // ================= ENEMIES =================
-function spawnEnemy(kindStr,n,at){
+function spawnEnemy(kindStr,n,at,opts){
   const kind=String(kindStr).split(':')[0],V=EV[kindStr]||null;
   if(!G.player)return;
+  const ally=!!(opts&&opts.team==='ally');
   const K=EK[kind],pp=G.player.pos;let dom=K.domain,pos=null;
   if(at){pos=at.clone();}
+  else if(ally){
+    if(dom==='air'){const a=Math.random()*TAU,r=rand(250,600);pos=new V3(clamp(pp.x+Math.sin(a)*r,-HALF,HALF),0,clamp(pp.z+Math.cos(a)*r,-HALF,HALF));pos.y=Math.max(height(pos.x,pos.z),0)+(kind==='heli'?60:rand(250,420));}
+    else{const clr=dom==='sea'?(V&&V.len?Math.max(22,V.len*.6):22):0;pos=findSpot(dom,pp.x,pp.z,kind==='inf'?15:40,kind==='inf'?120:320,160,clr)||findSpot(dom,pp.x,pp.z,40,900,300,clr);if(!pos)return;}
+  }
   else if(dom==='air'){
     const a=Math.random()*TAU,r=rand(1100,1700);
     pos=new V3(clamp(pp.x+Math.sin(a)*r,-HALF,HALF),0,clamp(pp.z+Math.cos(a)*r,-HALF,HALF));
@@ -2129,36 +2145,40 @@ function spawnEnemy(kindStr,n,at){
     pos=findSpot(dom,pp.x,pp.z,kind==='inf'?220:TP.town&&dom==='land'?260:650,kind==='inf'?480:TP.town&&dom==='land'?900:1300,160,clr)||findSpot(dom,pp.x,pp.z,250,HALF*2,400,clr);
     if(!pos){return spawnEnemy(kind==='bigship'||kind==='heavytank'?'bomber':Math.random()<.6?'jet':'heli',n);}
   }
+  const C_=c=>ally?new THREE.Color(c).lerp(new THREE.Color(0x3f6c94),.6).getHex():c;
   let b;
   switch(kind){
-    case 'tank':b=makeTank(0x6e4b3b,V?V.model:'mbt',V?V.scale:1);break;
-    case 'inf':{const r=V?!!V.rpg:Math.random()<.3;b=makeSoldier(0x6b5a43,V?V.model:(r?'rpg':'rifle'));b.rpg=r;break;}
-    case 'heavytank':b=makeTank(0x553429,'heavy',1.6);break;
+    case 'tank':b=makeTank(C_(0x6e4b3b),V?V.model:'mbt',V?V.scale:1);break;
+    case 'inf':{const r=V?!!V.rpg:Math.random()<.3;b=makeSoldier(C_(0x6b5a43),V?V.model:(r?'rpg':'rifle'));b.rpg=r;break;}
+    case 'heavytank':b=makeTank(C_(0x553429),'heavy',1.6);break;
     case 'boat':b=V?makeShip(V.len,V.tur,0x5e5856,{barrels:V.bar}):makeShip(34,1,0x5e5856,{barrels:1});break;
     case 'bigship':b=makeShip(82,3,0x4c4848,{barrels:2});break;
     case 'ecarrier':b=makeCarrier(V?V.len:84,0x55504c);break;
-    case 'jet':b=makeJet(0x6a5250,V&&V.model?V.model:'f16',1);break;
-    case 'heli':b=makeHeli(0x5b5a44,V&&V.model?V.model:'attack',1);break;
-    case 'apc':b=makeAPC(0x6b5a46,1);break;
-    case 'attacker':b=makeJet(0x5c574a,'a10',1.15);break;
-    case 'bomber':b=makeJet(0x4a4646,'bomber',V&&V.scale?V.scale:2.4);break;
-    case 'battery':b=makeSite(0x6a5a44,'battery');break;
-    case 'aa':b=makeSite(0x5d5a48,'aa');break;
-    case 'kamikaze':b=makeProp(0x58603f);break;
+    case 'jet':b=makeJet(C_(0x6a5250),V&&V.model?V.model:'f16',1);break;
+    case 'heli':b=makeHeli(C_(0x5b5a44),V&&V.model?V.model:'attack',1);break;
+    case 'apc':b=makeAPC(C_(0x6b5a46),1);break;
+    case 'attacker':b=makeJet(C_(0x5c574a),'a10',1.15);break;
+    case 'bomber':b=makeJet(C_(0x4a4646),'bomber',V&&V.scale?V.scale:2.4);break;
+    case 'battery':b=makeSite(C_(0x6a5a44),'battery');break;
+    case 'aa':b=makeSite(C_(0x5d5a48),'aa');break;
+    case 'kamikaze':b=makeProp(C_(0x58603f));break;
   }
-  const hpm=DIFF.hp*(1+(n-1)*.07)*(+S.hpFoe||1);
-  const e={kind,K,soldier:!!K.soldier,rpg:!!b.rpg,team:'enemy',domain:dom,alive:true,hp:K.hp*hpm,maxHp:K.hp*hpm,pos,yaw:Math.atan2(pp.x-pos.x,pp.z-pos.z),speed:K.speed,
+  const hpm=ally?(1+(n-1)*.05):DIFF.hp*(1+(n-1)*.07)*(+S.hpFoe||1);
+  const e={kind,K,soldier:!!K.soldier,rpg:!!b.rpg,team:ally?'ally':'enemy',wave:ally,domain:dom,alive:true,hp:K.hp*hpm,maxHp:K.hp*hpm,pos,yaw:Math.atan2(pp.x-pos.x,pp.z-pos.z),speed:K.speed,
     model:b.g,parts:b,cd:{gun:rand(1.5,3.5),msl:rand(5,10),mg:0},burst:0,side:Math.random()<.5?1:-1,state:'attack',st:0,tgt:null,retgt:0,name:K.name,boss:!!K.boss};
   scene.add(e.model);computeBox(e);
   if(dom==='air'){e.dir=new V3(pp.x-pos.x,0,pp.z-pos.z).normalize();e.bank=0;e.turn=kind==='jet'?.95:kind==='bomber'?.35:kind==='attacker'?.7:1.2;e.role=kind==='kamikaze'?'kamikaze':kind==='bomber'||kind==='attacker'?'bomber':kind==='heli'?'heli':'striker';if(kind==='kamikaze'){e.dir.y=0;e.speed=140;pos.y=Math.max(height(pos.x,pos.z),0)+rand(200,320);}e.bombs=kind==='attacker'?4:6;e.bAlt=kind==='attacker'?170:340;}
   e.model.position.copy(pos);
   if(V){if(V.name)e.name=V.name;if(V.hp){e.hp=e.maxHp=V.hp*hpm;}if(V.speed)e.speed=V.speed;e.score=V.score;e.gdmg=V.gdmg;e.aaMode=!!V.aa;if(V.rpg)e.rpg=true;e.fireMode=V.fire;e.stealth=!!V.stealth;e.launchMax=V.launch;if(V.boss===false)e.boss=false;}
+  if(ally){e.name='아군 '+String(e.name).replace(/^적\s*/,'');e.boss=false;if(dom==='air'){e.dir.set(Math.sin(G.player.yaw||0),0,Math.cos(G.player.yaw||0));}G.allies.push(e);return e;}
+  if(G.battle==='ffa'||G.battle==='tri'){e.fac=1+Math.floor(Math.random()*(G.battle==='ffa'?4:2));e.name=FACS[e.fac].n+' · '+e.name;}
   G.enemies.push(e);
 }
 function chooseTarget(u){
   if(u.team==='enemy'){
     const p=G.player;let best=p&&p.alive&&!(p.hidden&&u.pos.distanceTo(p.pos)>45)?p:null,bd=best?best.pos.distanceTo(u.pos):1e9;
     for(const a of G.allies){if(!a.alive)continue;const d=a.pos.distanceTo(u.pos);if(d<bd*.6&&(u.domain==='air'||a.domain!=='air'||d<900)){best=a;bd=d;}}
+    if(u.fac)for(const o of G.enemies){if(!o.alive||!o.fac||o.fac===u.fac||o.remote)continue;const d=o.pos.distanceTo(u.pos);if(d<bd*.8&&(u.domain==='air'||o.domain!=='air'||d<900)){best=o;bd=d;}}
     return best;
   }
   // ally
@@ -2457,7 +2477,7 @@ function spawnAlly(role,from){
 // ================= PROJECTILES =================
 const PG={shell:new THREE.SphereGeometry(.55,6,4),tracer:new THREE.BoxGeometry(.22,.22,5),missile:new THREE.CylinderGeometry(.26,.26,3.2,6).rotateX(Math.PI/2),bomb:new THREE.CylinderGeometry(.45,.45,2.6,6).rotateX(Math.PI/2),cruise:new THREE.CylinderGeometry(.42,.42,5.2,6).rotateX(Math.PI/2)};
 const PM={pshell:new THREE.MeshBasicMaterial({color:0xffd690}),eshell:new THREE.MeshBasicMaterial({color:0xff7458}),ptr:new THREE.MeshBasicMaterial({color:0xfff3a4}),etr:new THREE.MeshBasicMaterial({color:0xff5a3c}),atr:new THREE.MeshBasicMaterial({color:0xa8e4ff}),missile:M(0xe8e8e2),emissile:M(0xb54b3a),bomb:M(0x34362f)};
-function addProj(o){if(NET.on&&!NET.mute&&(o.team==='player'||o.team==='ally'))netFire(o);o.ignH=CV.houses.length?houseAt(o.pos.x,o.pos.z,.5):null;o.ignT=CV.trees.length?treeAt(o.pos.x,o.pos.y,o.pos.z):null;o.ignTs=CV.trees.length?new Set(coverNear(o.pos.x,o.pos.z,4.5,'tree')):null;o.mesh=new THREE.Mesh(PG[o.geo],o.mat);o.mesh.position.copy(o.pos);if(o.scale)o.mesh.scale.setScalar(o.scale);scene.add(o.mesh);o.age=0;o.prevPos=o.pos.clone();G.projs.push(o);return o;}
+function addProj(o){if(G.curShooter&&o.team==='enemy'){o.team=G.curShooter.team;o.fac=G.curShooter.fac;}if(NET.on&&!NET.mute&&(o.team==='player'||o.team==='ally'))netFire(o);o.ignH=CV.houses.length?houseAt(o.pos.x,o.pos.z,.5):null;o.ignT=CV.trees.length?treeAt(o.pos.x,o.pos.y,o.pos.z):null;o.ignTs=CV.trees.length?new Set(coverNear(o.pos.x,o.pos.z,4.5,'tree')):null;o.mesh=new THREE.Mesh(PG[o.geo],o.mat);o.mesh.position.copy(o.pos);if(o.scale)o.mesh.scale.setScalar(o.scale);scene.add(o.mesh);o.age=0;o.prevPos=o.pos.clone();G.projs.push(o);return o;}
 function spawnBullet(team,from,dir,spd,dmg,spread,flak,owner,range){
   const d=_f.copy(dir);d.x+=rand(-1,1)*spread;d.y+=rand(-1,1)*spread;d.z+=rand(-1,1)*spread;d.normalize();
   const v=d.multiplyScalar(spd);if(owner&&owner.vel)v.add(owner.vel);
@@ -2527,9 +2547,9 @@ function updateProjs(dt){
     if(p.team==='enemy'&&pl&&pl.alive&&pl.aps>0&&(p.kind==='missile'||p.kind==='cruise'||(p.kind==='shell'&&!p.apsChk))&&p.pos.distanceTo(pl.c)<55){
       if(p.kind==='shell'){p.apsChk=true;if(Math.random()<.5){}else{explode(p.pos,3,true);removeProj(i);continue;}}else{explode(p.pos,4,true);removeProj(i);continue;}
     }
-    let hit=null,wallT=-1;
+    let hit=null,wallT=-1;const facL=p.fac&&p.team==='enemy';
     if(MB.list.length){wallT=mbSegHit(p.prevPos,p.pos);if(wallT>=0){const L=p.prevPos.distanceTo(p.pos)||1;p.pos.lerpVectors(p.prevPos,p.pos,Math.max(0,wallT-.3/L));}}
-    const list=targetsFor(p.team);
+    let list=targetsFor(p.team);if(facL)list=list.concat(G.enemies.filter(e=>e.alive&&e.fac&&e.fac!==p.fac));
     for(const u of list){if(!u.alive)continue;if(segHitsUnit(p.prevPos,p.pos,u)){hit=u;break;}}
     if(!hit&&(p.kind==='missile'||p.kind==='cruise')&&p.target&&p.target.alive&&p.pos.distanceTo(p.target.c)<(p.target.domain==='air'?10:5)+p.target.r*.35)hit=p.target;
     if(!hit&&p.soft&&p.team!=='enemy'){for(const u of list){if(u.alive&&u.domain==='air'&&segPtDist(p.prevPos,p.pos,u.c)<3.5+u.r*.4){hit=u;break;}}}
@@ -2562,13 +2582,14 @@ function impact(p,u,where){
   if(where==='house'&&p.hitH)damageHouse(p.hitH,p.dmg*(p.kind==='bullet'?.25:1),p.pos);
   if(where==='tree'&&p.hitT)damageTree(p.hitT,p.dmg*(p.kind==='bullet'?1:3),p.prevPos);
   if(p.blast>0){
-    if(!p.visual)blastDamage(p.pos,p.blast,p.dmg*.55,p.team,u);coverBlast(p.pos,p.blast,p.dmg);
+    if(!p.visual)blastDamage(p.pos,p.blast,p.dmg*.55,p.team,u,p.fac);coverBlast(p.pos,p.blast,p.dmg);
     if(where==='water'&&p.kind==='bullet')sparks(p.pos,true);
     else explode(p.pos,p.kind==='bullet'?p.blast*.4:p.blast*.55);
   }else sparks(p.pos,where==='water');
 }
-function blastDamage(pos,radius,dmg,team,exclude){
-  for(const u of targetsFor(team)){if(!u.alive||u===exclude)continue;const d=Math.max(0,pos.distanceTo(u.c)-u.r*.5);if(d<radius){const wf=MB.list.length&&mbSegHit(pos,u.c)>=0?.2:1;damage(u,dmg*(1-d/radius)*wf,{team,fromPlayer:team==='player',pos});}}
+function blastDamage(pos,radius,dmg,team,exclude,fac){
+  let L=targetsFor(team);if(fac&&team==='enemy')L=L.concat(G.enemies.filter(e=>e.alive&&e.fac&&e.fac!==fac));
+  for(const u of L){if(!u.alive||u===exclude)continue;const d=Math.max(0,pos.distanceTo(u.c)-u.r*.5);if(d<radius){const wf=MB.list.length&&mbSegHit(pos,u.c)>=0?.2:1;damage(u,dmg*(1-d/radius)*wf,{team,fromPlayer:team==='player',pos});}}
 }
 function damage(u,amt,src){
   if(!u.alive)return;
@@ -2583,7 +2604,9 @@ function kill(u,src){
   if(!u.alive)return;u.alive=false;u.hp=0;
   if(u.soldier){fx(false,u.c,_e.set(0,1,0),1.5,2,1.2,0x8a8478,.5);if(u.team==='ally')pushFeed('분대원 전사');}
   else explode(u.c,Math.min(26,6+u.r*.7));
-  if(u.team==='enemy'){
+  if(u.team==='ally'&&u.wave)pushFeed(`${u.name} 격파됨`);
+  if(u.team==='enemy'&&src&&src.team==='enemy'){pushFeed(`${u.name} · 세력끼리 싸우다 격파`);}
+  else if(u.team==='enemy'){
     const hs=!!(src&&src.head);
     const sc=Math.round((u.score||u.K.score)*(1+G.wave*.1)*(G.player&&G.player.paintMod?G.player.paintMod.score:1)*(hs?2:1));
     if(src&&src.fromPlayer){G.score+=sc;G.kills++;pushFeed(`${u.name} 격파${hs?' · 헤드샷':''} +${sc}`);}else{G.score+=Math.round(sc*.5);pushFeed(`${u.name} 격파 (지원) +${Math.round(sc*.5)}`);}
@@ -2945,7 +2968,7 @@ function drawRadar(){
   rc.setTransform(1,0,0,1,0,0);rc.globalAlpha=1;
   rc.strokeStyle='rgba(226,234,191,.18)';rc.lineWidth=1;for(const rr of [R/3,R*2/3]){rc.beginPath();rc.arc(cx,cy,rr,0,TAU);rc.stroke();}
   const toS=(x,z)=>{const dx=x-px,dz=z-pz;return [cx+k*(dx*rx+dz*rz),cy-k*(dx*fx_+dz*fz)];};
-  for(const e of G.enemies){if(!e.alive)continue;if(e.stealth&&e.pos.distanceTo(p.pos)>800)continue;const [sx,sy]=toS(e.pos.x,e.pos.z);rc.fillStyle=e.boss?'#ffb03a':'#ff5a44';if(e.domain==='air'){rc.beginPath();rc.moveTo(sx,sy-6);rc.lineTo(sx+5,sy+4);rc.lineTo(sx-5,sy+4);rc.fill();}else rc.fillRect(sx-4,sy-4,8,8);}
+  for(const e of G.enemies){if(!e.alive)continue;if(e.stealth&&e.pos.distanceTo(p.pos)>800)continue;const [sx,sy]=toS(e.pos.x,e.pos.z);rc.fillStyle=e.fac?FACS[e.fac].c:e.boss?'#ffb03a':'#ff5a44';if(e.domain==='air'){rc.beginPath();rc.moveTo(sx,sy-6);rc.lineTo(sx+5,sy+4);rc.lineTo(sx-5,sy+4);rc.fill();}else rc.fillRect(sx-4,sy-4,8,8);}
   for(const a of G.allies){if(!a.alive)continue;const [sx,sy]=toS(a.pos.x,a.pos.z);rc.fillStyle='#82d6ff';rc.beginPath();rc.arc(sx,sy,4,0,TAU);rc.fill();}
   for(const q of G.projs){if((q.team==='enemy'||q.team==='remote')&&(q.kind==='missile'||q.kind==='cruise')){const [sx,sy]=toS(q.pos.x,q.pos.z);rc.fillStyle='#fff07a';rc.fillRect(sx-2,sy-2,4,4);}}
   rc.restore();
@@ -2967,7 +2990,7 @@ function drawOverlay(dt){
     if(!e.alive)continue;
     const cs=_a.copy(e.c).applyMatrix4(view);const s=proj(e.c);const dist=e.c.distanceTo(camera.position);
     const on=cs.z<0&&s.x>0&&s.x<W&&s.y>0&&s.y<H;
-    const col=e.boss?'#ffb03a':'#ff5a44';
+    const col=e.fac?FACS[e.fac].c:e.boss?'#ffb03a':'#ff5a44';
     if(on){
       const sz=clamp(e.r*900/Math.max(dist,1),9,70);
       c.strokeStyle=col;c.lineWidth=1.5;c.beginPath();
@@ -3412,7 +3435,7 @@ function frame(now){
   }else if(G.state==='dead'){
     G.deadT-=dt;G.camYaw+=dt*.25;updateCamera(dt);if(G.deadT<=0){if(G.pvp)pvpRespawn();else if($('#over').hidden)showOver();}
   }
-  for(const e of G.enemies)if(e.alive&&!e.remote)updateEnemy(e,dt);
+  for(const e of G.enemies)if(e.alive&&!e.remote){G.curShooter=e;updateEnemy(e,dt);}G.curShooter=null;
   if(NET.on)netTick(dt);
   mouseEdge(dt);
   if(G.state==='play')lootTick();
@@ -3420,7 +3443,7 @@ function frame(now){
   if(G.state==='play'&&!G.paused&&S.hideTrack==='on'&&!G.pvp&&G.player&&G.player.alive&&G.player.hidden){G.trackT=(G.trackT==null?8:G.trackT)-dt;
     if(G.trackT<=0){G.trackT=rand(7,11);const p=G.player,inB=p.inBld,r=inB?0:rand(4,14),a=Math.random()*TAU;G.intel={pos:new V3(p.pos.x+Math.sin(a)*r,p.pos.y,p.pos.z+Math.cos(a)*r),t:G.time,tracked:true};}}else G.trackT=null;
   if(G.horde&&G.state!=='menu')hordeTick(dt);
-  for(const a of G.allies)if(a.alive&&!a.remote)(a.domain==='air'?airAI:squadAI)(a,dt);
+  for(const a of G.allies)if(a.alive&&!a.remote){if(a.wave){G.curShooter=a;updateEnemy(a,dt);G.curShooter=null;}else (a.domain==='air'?airAI:squadAI)(a,dt);}
   for(let i=G.sched.length-1;i>=0;i--){const s=G.sched[i];s.t-=dt;if(s.t<=0){G.sched.splice(i,1);s.fn();}}
   updateProjs(dt);updateWrecks(dt);updateFX(dt);updateFalling(dt);
   for(const a of G.allies)if(!a.alive&&a.leave){disposeModel(a.model);}
@@ -3607,7 +3630,7 @@ function renderMenu(){
   if(!FOECLS[S.foeCls])S.foeCls='mine';
   seg($('#optFoe'),FOECLS,'foeCls',()=>{S.foeVar='random';renderMenu();});
   if(!HORDESIZES[S.hordeSize])S.hordeSize='big';seg($('#optHorde'),HORDESIZES,'hordeSize');$('#rowHorde').hidden=S.mode!=='horde';$('#rowFoe').hidden=S.mode==='horde';
-  {const ec=S.foeCls==='mine'||S.foeCls==='only'?S.cls:S.foeCls;const vs=FOEVARS[ec];$('#rowFoeVar').hidden=!vs||S.mode==='horde';
+  {const ec=S.foeCls==='infonly'?'infantry':S.foeCls==='mine'||S.foeCls==='only'?S.cls:S.foeCls;const vs=FOEVARS[ec];$('#rowFoeVar').hidden=!vs||S.mode==='horde';
    if(vs){if(S.foeVar!=='random'&&!vs[S.foeVar])S.foeVar='random';const opts={random:{name:'랜덤'}};for(const k in vs)opts[k]={name:vs[k]};seg($('#optFoeVar'),opts,'foeVar');}}
   if(!RELOADS[S.reload])S.reload='auto';
   seg($('#optReload'),RELOADS,'reload');
@@ -3619,6 +3642,7 @@ function renderMenu(){
   if(!MOUSELOCKS[S.mouseLock])S.mouseLock='on';seg($('#optMouse'),MOUSELOCKS,'mouseLock',()=>saveSettings());
   if(!MODES[S.mode])S.mode='wave';
   seg($('#optMode'),MODES,'mode',()=>{renderMenu();lobbyPresence();});
+  if(!BATTLES[S.battle])S.battle='orig';seg($('#optBattle'),BATTLES,'battle',()=>saveSettings());$('#rowBattle').hidden=S.mode!=='wave';
   $('#pvpBox').hidden=S.mode!=='pvp';
   seg($('#optPvpTeam'),PVPTEAMS,'pvpTeam',()=>renderMenu());
   $('#rowTeamPick').hidden=S.pvpTeam!=='team';
@@ -3631,7 +3655,7 @@ function renderMenu(){
   $('#bestLine').textContent=b?`${C.name} 최고 기록 · 웨이브 ${b.wave} · ${b.score.toLocaleString('ko-KR')}점`:`${C.name} 기록 없음`;
 }
 $('#reroll').addEventListener('click',()=>{S.seed=(Math.random()*1e6)|0;buildWorld();setPreview();});
-$('#startBtn').addEventListener('click',()=>{if(S.mode==='pvp'){G.horde=false;startPvP();}else{G.pvp=false;G.horde=S.mode==='horde';G.hw=null;startGame();}});
+$('#startBtn').addEventListener('click',()=>{if(S.mode==='pvp'){G.horde=false;G.battle='orig';startPvP();}else{G.pvp=false;G.horde=S.mode==='horde';G.battle=S.mode==='wave'?S.battle:'orig';G.hw=null;startGame();}});
 
 if(CLASSES[S.cls]&&TERRAINS[S.terrain]&&!terrOk(S.cls,S.terrain))S.terrain='coast';
 initNet();
