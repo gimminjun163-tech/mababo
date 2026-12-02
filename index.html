@@ -2385,7 +2385,7 @@ function civMake(pos){
   const b=makeCivilian();const hp=EK.inf.hp*.75*(DIFF&&DIFF.hp||1);
   const c={jam:0,kind:'civ',civ:true,K:{name:'민간인',hp,speed:2.2},soldier:true,team:'civ',domain:'land',alive:true,hp,maxHp:hp,pos:pos.clone(),yaw:Math.random()*TAU,speed:2.2,walk:rand(1.8,2.6),
     model:b.g,parts:b,name:'민간인',mode:'wander',st:rand(.3,2.5),cd:0,side:Math.random()<.5?1:-1,brave:Math.random()<.35,goal:null,navMiss:0,punch:0};
-  scene.add(c.model);c.model.position.copy(c.pos);computeBox(c);c.prev.copy(c.pos);G.civs.push(c);return c;
+  scene.add(c.model);computeBox(c);c.model.position.copy(c.pos);c.prev.copy(c.pos);syncUnit(c);G.civs.push(c);return c;
 }
 function civGo(c,dt,g3){
   const inE=MB.list.length?mbAt(c.pos.x,c.pos.z,0):null,gB=MB.list.length?mbAt(g3.x,g3.z,0):null;
@@ -2836,7 +2836,7 @@ function impact(p,u,where){
   if(p.visual)u=null;
   if(u&&p.head){if(p.fromPlayer){G.hsMark=1;G.headshots=(G.headshots||0)+1;}fx(true,new V3(u.pos.x,u.pos.y+1.7,u.pos.z),null,1.2,3,.25,0xff6a50,1);}
   if(u){const dealt=p.head?Math.max(p.dmg*5,u.maxHp*1.5+1):p.dmg*(p.soft&&u.K&&u.K.armored?.1:1);
-    if(p.fromPlayer&&u.team==='enemy'){if(!G.dmgNums)G.dmgNums=[];G.dmgNums.push({pos:p.head?new V3(u.pos.x,u.pos.y+2.1,u.pos.z):u.c.clone().add(new V3(rand(-1,1),u.r*.4,rand(-1,1))),val:Math.round(dealt),head:!!p.head,t:p.head?1.4:.9,max:p.head?1.4:.9});if(G.dmgNums.length>40)G.dmgNums.shift();}
+    if(p.fromPlayer&&(u.team==='enemy'||u.civ)){if(!G.dmgNums)G.dmgNums=[];G.dmgNums.push({pos:p.head?new V3(u.pos.x,u.pos.y+2.1,u.pos.z):u.c.clone().add(new V3(rand(-1,1),u.r*.4,rand(-1,1))),val:Math.round(dealt),head:!!p.head,t:p.head?1.4:.9,max:p.head?1.4:.9});if(G.dmgNums.length>40)G.dmgNums.shift();}
     damage(u,dealt,p);}
   if(where==='bld'&&p.hitB)damageBld(p.hitB,p.dmg*(p.kind==='bullet'?.3:1),p.pos);
   if(where==='house'&&p.hitH)damageHouse(p.hitH,p.dmg*(p.kind==='bullet'?.25:1),p.pos);
@@ -3054,7 +3054,7 @@ const _cf=new V3();
 function castAim(){
   const p=G.player,o=camera.position,d=camera.getWorldDirection(_cf);
   let best=8000,hu=null;
-  for(const e of G.enemies){if(!e.alive)continue;const oc=_a.copy(e.c).sub(o);const t=oc.dot(d);if(t<0||t>best)continue;const dd=oc.lengthSq()-t*t;const rr=e.r*.7;if(dd<rr*rr){best=t;hu=e;}}
+  for(const e of (G.civs&&G.civs.length?G.enemies.concat(G.civs):G.enemies)){if(!e.alive)continue;const oc=_a.copy(e.c).sub(o);const t=oc.dot(d);if(t<0||t>best)continue;const dd=oc.lengthSq()-t*t;const rr=e.r*(e.civ?.45:.7);if(dd<rr*rr){best=t;hu=e;}}
   let t=S.view==='first'?.4:p.camDist*.9,step=MB.list.length?.5:5,tg=8000;
   const maxStep=BG.list.length||MB.list.length?10:45;
   const ignH=CV.houses.length?houseAt(p.pos.x,p.pos.z,.5):null,ignT=CV.trees.length?new Set(coverNear(p.pos.x,p.pos.z,4.5,'tree')):null;
@@ -3271,6 +3271,14 @@ function drawOverlay(dt){
       c.save();c.translate(ex,ey);c.rotate(ang);c.fillStyle=col;c.globalAlpha=.8;c.beginPath();c.moveTo(10,0);c.lineTo(-6,-6);c.lineTo(-6,6);c.fill();c.restore();
     }
   }
+  if(G.civs&&G.civs.length){const hpP=new V3(),L=[];for(const v of G.civs){if(!v.alive)continue;hpP.set(v.pos.x,v.pos.y+2.2,v.pos.z);const dist=hpP.distanceTo(camera.position),hurt=v.hp<v.maxHp-.5;if(dist>(hurt?140:55))continue;
+    const cs=_a.copy(hpP).applyMatrix4(view);if(cs.z>0)continue;const s=proj(hpP);if(s.x<0||s.x>W||s.y<0||s.y>H)continue;L.push({v,dist,hurt,x:s.x,y:s.y});}
+    L.sort((a,b)=>a.dist-b.dist);const lab=new Set(L.filter(o=>o.dist<30||(o.hurt&&o.dist<60)).slice(0,4));
+    c.save();c.font='11px "Share Tech Mono", monospace';c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.7)';
+    for(let k=L.length-1;k>=0;k--){const o=L[k],v=o.v;const bw=clamp(700/Math.max(o.dist,1),16,48),f=clamp(v.hp/v.maxHp,0,1);
+      c.fillStyle='rgba(0,0,0,.6)';c.fillRect(o.x-bw/2-1,o.y-1,bw+2,6);c.fillStyle=f>.5?'#d9e6b0':f>.25?'#f0b04a':'#ff6a50';c.fillRect(o.x-bw/2,o.y,bw*f,4);
+      if(lab.has(o)){const t=`${v.mode==='fight'?'성난 ':''}민간인 ${Math.max(0,Math.ceil(v.hp))}/${Math.round(v.maxHp)}`;c.strokeText(t,o.x,o.y-4);c.fillStyle=v.mode==='fight'?'#ffb03a':'#e8e4cf';c.fillText(t,o.x,o.y-4);}}
+    c.restore();}
   for(const a of G.allies){if(!a.alive)continue;const cs=_a.copy(a.c).applyMatrix4(view);if(cs.z>0)continue;const s=proj(a.c);c.fillStyle='#82d6ff';if(a.remote)c.fillText(a.name,s.x,s.y-12);c.beginPath();c.moveTo(s.x,s.y-7);c.lineTo(s.x+6,s.y);c.lineTo(s.x,s.y+7);c.lineTo(s.x-6,s.y);c.fill();}
   // lock box
   const w=p.w[p.wi];
