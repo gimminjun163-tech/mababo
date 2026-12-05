@@ -341,6 +341,7 @@ details.keys b{color:var(--hud);font-weight:500}
         <div class="optrow"><span class="lab">탄약을 다 썼을 때</span><div id="optReload" class="seg"></div></div>
         <div class="optrow"><span class="lab">효과음</span><div id="optSfx" class="seg"></div></div>
         <div class="optrow" id="rowGunSnd"><span class="lab">총소리 스타일</span><div id="optGunSnd" class="seg"></div></div>
+        <div class="optrow" id="rowRelSnd"><span class="lab">장전 소리</span><div id="optRelSnd" class="seg"></div></div>
         <div class="optrow" id="rowSfxVol"><span class="lab">효과음 크기</span><div id="optSfxVol" class="seg"></div></div>
         <div class="optrow"><span class="lab">조작 키</span><button id="kbOpen" class="ghost" type="button">조작 키 설정 (키 바꾸기)</button></div>
         <div class="optrow"><span class="lab" id="labMouse">마우스 고정 (게임 중 L키로 전환)</span><div id="optMouse" class="seg"></div></div>
@@ -564,7 +565,7 @@ EK.attacker={name:'적 공격기',domain:'air',hp:420,speed:150,score:400};
 EK.inf={name:'적 보병',domain:'land',hp:45,speed:6.5,score:40,soldier:true};
 for(const k of ['tank','heavytank','apc','boat','bigship','ecarrier','battery','aa'])EK[k].armored=true;
 const RELOADS={auto:{name:'자동 재장전'},manual:{name:'수동 (F키)'}};
-const SFXS={off:{name:'없음'},on:{name:'켜기'}};const GUNSNDS={real:{name:'실제 같이'},synth:{name:'지금처럼 (전자음 느낌)'}};const SFXVOLS={'30':{name:'작게'},'60':{name:'보통'},'100':{name:'크게'}};
+const SFXS={off:{name:'없음'},on:{name:'켜기'}};const GUNSNDS={real:{name:'실제 같이'},synth:{name:'지금처럼 (전자음 느낌)'}};const RELSNDS={real:{name:'실제 같이'},simple:{name:'지금처럼 (철컥만)'}};const SFXVOLS={'30':{name:'작게'},'60':{name:'보통'},'100':{name:'크게'}};
 const HPMULS={'1':{name:'×1'},'3':{name:'×3'},'5':{name:'×5'},'10':{name:'×10'}};
 const TOUCHUIS={auto:{name:'자동 (터치 기기)'},on:{name:'항상 보이기'},off:{name:'끄기'}};
 const BALANCES={off:{name:'기본'},on:{name:'아군만큼 대등하게'},guer:{name:'게릴라 (적이 더 많음)'}};
@@ -658,7 +659,7 @@ const MODES={wave:{name:'웨이브 (AI 적)'},horde:{name:'인해전술 (무한 
 const PVPTIMES={t3:{name:'3분',m:3},t5:{name:'5분',m:5},t10:{name:'10분',m:10},t15:{name:'15분',m:15},t20:{name:'20분',m:20},t30:{name:'30분',m:30},t45:{name:'45분',m:45},t60:{name:'1시간',m:60}};
 const PVPTEAMS={ffa:{name:'개인전 (1:1:1…)'},team:{name:'팀전 (빨강 vs 파랑)'}};
 const TEAMPICK={auto:{name:'자동'},red:{name:'빨강'},blue:{name:'파랑'}};
-const S={foeN:'n1',gfx:'auto',hideFire:'yes',spdAlly:'x1',spdFoe:'x1',gunSnd:'real',pvpTime:'t10',expSize:'s1',expDmg:'off',drop:'some',jetLevel:'on',load:'def',loadout:null,gRatio:'g2',civ:'off',keymap:{},balance:'off',sfx:'off',sfxVol:'60',battle:'orig',touchUI:'auto',hideTrack:'off',view:'third',hpFoe:'1',hpMe:'1',bldg:'off',mouseLock:'on',cls:'ship',type:1,terrain:'coast',time:'day',size:'normal',diff:'normal',reload:'auto',paint:'std',wave:'normal',squadMode:'squad',squadMove:'follow',foeCls:'mine',foeVar:'random',mode:'wave',pvpCode:'main',pvpTeam:'ffa',teamPick:'auto',hordeSize:'big',model:'base',nick:'',seed:(Math.random()*1e6)|0};
+const S={relSnd:'real',foeN:'n1',gfx:'auto',hideFire:'yes',spdAlly:'x1',spdFoe:'x1',gunSnd:'real',pvpTime:'t10',expSize:'s1',expDmg:'off',drop:'some',jetLevel:'on',load:'def',loadout:null,gRatio:'g2',civ:'off',keymap:{},balance:'off',sfx:'off',sfxVol:'60',battle:'orig',touchUI:'auto',hideTrack:'off',view:'third',hpFoe:'1',hpMe:'1',bldg:'off',mouseLock:'on',cls:'ship',type:1,terrain:'coast',time:'day',size:'normal',diff:'normal',reload:'auto',paint:'std',wave:'normal',squadMode:'squad',squadMove:'follow',foeCls:'mine',foeVar:'random',mode:'wave',pvpCode:'main',pvpTeam:'ffa',teamPick:'auto',hordeSize:'big',model:'base',nick:'',seed:(Math.random()*1e6)|0};
 try{const s=JSON.parse(localStorage.getItem('steelfront.settings')||'null');if(s&&CLASSES[s.cls]&&TERRAINS[s.terrain])Object.assign(S,s,{seed:(Math.random()*1e6)|0});}catch(e){}
 function saveSettings(){try{localStorage.setItem('steelfront.settings',JSON.stringify(S));}catch(e){}}
 function getBest(){try{return JSON.parse(localStorage.getItem('steelfront.best')||'{}');}catch(e){return {};}}
@@ -1990,8 +1991,52 @@ function clackBuf(f,dec,seed){
   const b=c.createBuffer(1,n,sr),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=d[i]/(pk||1)*.95;return SFX.cl[key]=b;
 }
 function playClack(t,f,dec,g,out){const src=SFX.ctx.createBufferSource();src.buffer=clackBuf(f,dec,(Math.random()*3)|0);src.playbackRate.value=.95+Math.random()*.1;const gn=SFX.ctx.createGain();gn.gain.value=g;src.connect(gn);gn.connect(out);src.start(t);}
+
+// ---------- 실제 같은 장전음: 폴리(Foley) 녹음처럼 마찰·금속 충격·스프링·탄 흔들림을 샘플 단위로 합성 ----------
+function foleyBuf(kind,heavy,v){
+  SFX.fo=SFX.fo||{};const key=kind+(heavy?'H':'')+v;if(SFX.fo[key])return SFX.fo[key];
+  const c=SFX.ctx,sr=c.sampleRate,rnd=rgRand((kind.length*131+v*977+(heavy?7:0))|0),R_=()=>rnd()*2-1,h=heavy?.78:1;
+  const dur={magOut:.75,magIn:.45,slap:.25,chargeB:.3,chargeF:.45,shell:.3,pumpB:.3,pumpF:.4,boltU:.3,boltF:.4,tubeOut:.5,rocketIn:.6,latch:.3}[kind]||.4;
+  const n=Math.floor(sr*dur),d=new Float32Array(n);
+  // 금속 충격: 짧은 임펄스 + 비조화 공진 (f=기본 주파수, dec=울림 길이, g=크기)
+  const hit=(t0,f,dec,g,ring)=>{f*=h;const s0=Math.floor(sr*t0);const md=ring===false?[[1,1],[2.3,.5]]:[[1,1],[2.76,.65],[5.4,.4],[8.93,.25],[13.3,.15]];
+    {let y=0;for(let i=0;i<sr*.009&&s0+i<n;i++){const t=i/sr;y+=.55*(R_()-y);d[s0+i]+=(R_()*.7+y)*g*1.6*Math.exp(-t/.0025);}}
+    for(const [m,gg0] of md){const gg=gg0*(m===1?.7:.85),fr=f*m*(.96+rnd()*.08),ph=rnd()*6,dd=Math.max(.003,dec*.5*(1.15-m*.06));for(let i=0;s0+i<n&&i<sr*dd*7;i++){const t=i/sr;d[s0+i]+=Math.sin(TAU*fr*t+ph)*gg*g*Math.exp(-t/dd);}}};
+  // 마찰: 미세한 알갱이 충돌이 모인 긁힘 소리 (lo~hi 대역, 속도감)
+  const scrape=(t0,len,lo,hi,g)=>{const s0=Math.floor(sr*t0),L=Math.floor(sr*len);let y=0,y2=0;for(let i=0;i<L&&s0+i<n;i++){const t=i/L;const env=Math.sin(Math.PI*Math.min(1,t*1.15))*(.6+.4*Math.sin(t*37+rnd()));
+      const fc=lo+(hi-lo)*t,a=1-Math.exp(-TAU*fc*h/sr);let x=R_()*.4;if(rnd()<.012)x+=R_()*3;y+=a*(x-y);y2+=a*(y-y2);d[s0+i]+=(y-y2)*g*env*2.2;}};
+  // 스프링: 살짝 '잉' 하는 감쇠 진동
+  const spring=(t0,f,g)=>{const s0=Math.floor(sr*t0);let ph=0;for(let i=0;s0+i<n&&i<sr*.18;i++){const t=i/sr;ph+=TAU*f*h*(1+.08*Math.sin(TAU*28*t))*(1-.25*t/.18)/sr;d[s0+i]+=Math.sin(ph)*g*Math.exp(-t/.05);}};
+  // 탄 흔들림: 작은 금속음 여러 개
+  const rattle=(t0,len,cnt,g)=>{for(let k=0;k<cnt;k++)hit(t0+rnd()*len,3200+rnd()*2500,.008,g*(.4+rnd()*.6));};
+  // 둔탁한 충격(손바닥·바닥)
+  const thud=(t0,f,g)=>{const s0=Math.floor(sr*t0);let y=0,ph=0;for(let i=0;s0+i<n&&i<sr*.09;i++){const t=i/sr;y+=.25*(R_()-y);ph+=TAU*f*(1-t*3)/sr;d[s0+i]+=(y*1.4+Math.sin(ph)*.8)*g*Math.exp(-t/.022);}};
+  switch(kind){
+    case 'magOut':hit(.0,2100,.012,.7);scrape(.012,.11,1400,3200,.55);rattle(.05,.08,3,.25);// 멈치 딸깍 → 탄창 미끄러짐 → 탄 흔들림
+      if(!heavy){thud(.48,180,.35);hit(.485,900,.02,.25,false);hit(.58,1300,.012,.12,false);}break;// 빈 탄창이 바닥에 떨어짐
+    case 'magIn':scrape(0,.08,1100,2400,.6);hit(.075,1250,.03,1);rattle(.085,.06,4,.3);hit(.09,2600,.01,.35);break;// 쓱 → 철컥(걸림) → 탄 흔들림
+    case 'slap':thud(0,140,1);hit(.004,1700,.02,.5);rattle(.01,.05,2,.2);break;
+    case 'chargeB':hit(0,2600,.01,.45);scrape(.008,.07,2000,3800,.55);spring(.03,520,.12);hit(.075,2300,.02,.7);break;// 당김: 걸쇠 → 노리쇠 긁힘 → 끝에 부딪힘
+    case 'chargeF':spring(0,480,.15);hit(.015,1450,.045,1.05);hit(.03,2900,.018,.45);hit(.05,4200,.008,.2);break;// 놓음: 스프링 → 철컥(노리쇠 닫힘)
+    case 'shell':scrape(0,.05,800,1600,.45);hit(.04,1150,.025,.8);hit(.05,3000,.006,.2);break;
+    case 'pumpB':scrape(0,.1,700,1500,.7);hit(.095,950,.035,.9);break;
+    case 'pumpF':scrape(0,.08,1500,800,.65);hit(.075,1300,.05,1.05);hit(.085,2700,.015,.35);break;
+    case 'boltU':hit(0,2000,.02,.75);scrape(.015,.1,1800,3000,.5);hit(.11,2400,.015,.5);break;
+    case 'boltF':scrape(0,.08,2800,1800,.5);hit(.075,1500,.05,1.05);hit(.11,1900,.02,.6);break;// 밀고 → 철컥 → 손잡이 내림
+    case 'tubeOut':scrape(0,.35,500,300,.5);break;
+    case 'rocketIn':scrape(0,.32,450,900,.55);hit(.32,800,.06,1);thud(.33,120,.4);break;
+    case 'latch':hit(0,1400,.05,1);hit(.02,2800,.015,.35);break;
+  }
+  let pk=0;for(let i=0;i<n;i++){d[i]=Math.tanh(d[i]*1.6);pk=Math.max(pk,Math.abs(d[i]));}
+  const fe=Math.floor(sr*.04);for(let i=0;i<fe;i++)d[n-1-i]*=i/fe;
+  const b=c.createBuffer(1,n,sr),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=d[i]/(pk||1)*.95;return SFX.fo[key]=b;
+}
+function sfxReloadReal(k,heavy){
+  if(!SFX.ctx||SFX.ctx.state!=='running')return;const t=SFX.ctx.currentTime+.005,o=sfxBus(t,1.15,null,.04,1);
+  const src=SFX.ctx.createBufferSource();src.buffer=foleyBuf(k,heavy,(Math.random()*2)|0);src.playbackRate.value=.96+Math.random()*.08;src.connect(o);src.start(t);
+}
 function sfxReload(k,heavy){
-  if(!SFX.ctx||SFX.ctx.state!=='running')return;const t=SFX.ctx.currentTime+.005,o=sfxBus(t,.7,null,.1,.8),h=heavy?.75:1;
+  if(!SFX.ctx||SFX.ctx.state!=='running')return;if(S.relSnd!=='simple'){sfxReloadReal(k,heavy);return;}const t=SFX.ctx.currentTime+.005,o=sfxBus(t,.7,null,.1,.8),h=heavy?.75:1;
   const C=(tt,f,dec,g)=>playClack(tt,Math.round(f*h),dec,g,o);const slide=(tt,f0,f1,dur,g)=>sfxNoise(tt,dur,'bandpass',f0*h,1.3,g,dur*.9,f1*h,o,1.2);
   switch(k){
     case 'magOut':C(t,1900,.03,.75);slide(t+.02,2600,1300,.1,.5);break;// 걸쇠 딸깍 + 탄창 빠짐
@@ -4845,7 +4890,7 @@ function renderMenu(){
   if(!RELOADS[S.reload])S.reload='auto';
   seg($('#optReload'),RELOADS,'reload');
   if(!SFXS[S.sfx])S.sfx='off';seg($('#optSfx'),SFXS,'sfx',()=>{saveSettings();if(S.sfx==='on'){sfxInit();sfx('pickup');}renderMenu();});
-  if(!SFXVOLS[S.sfxVol])S.sfxVol='60';seg($('#optSfxVol'),SFXVOLS,'sfxVol',()=>{saveSettings();if(sfxInit())sfx('shot');});$('#rowSfxVol').hidden=S.sfx!=='on';if(!GUNSNDS[S.gunSnd])S.gunSnd='real';seg($('#optGunSnd'),GUNSNDS,'gunSnd',()=>{saveSettings();if(sfxInit()){SFX.last={};sfx('gun',null,1,'rifle');}});$('#rowGunSnd').hidden=S.sfx!=='on';
+  if(!SFXVOLS[S.sfxVol])S.sfxVol='60';seg($('#optSfxVol'),SFXVOLS,'sfxVol',()=>{saveSettings();if(sfxInit())sfx('shot');});$('#rowSfxVol').hidden=S.sfx!=='on';if(!GUNSNDS[S.gunSnd])S.gunSnd='real';seg($('#optGunSnd'),GUNSNDS,'gunSnd',()=>{saveSettings();if(sfxInit()){SFX.last={};sfx('gun',null,1,'rifle');}});$('#rowGunSnd').hidden=S.sfx!=='on';if(!RELSNDS[S.relSnd])S.relSnd='real';seg($('#optRelSnd'),RELSNDS,'relSnd',()=>{saveSettings();if(sfxInit()){sfxReload('magIn');setTimeout(()=>sfxReload('chargeB'),420);setTimeout(()=>sfxReload('chargeF'),640);}});$('#rowRelSnd').hidden=S.sfx!=='on';
   if(!TOUCHUIS[S.touchUI])S.touchUI='auto';seg($('#optTouch'),TOUCHUIS,'touchUI',()=>saveSettings());
   if(!HIDETRACK[S.hideTrack])S.hideTrack='off';seg($('#optHideTrack'),HIDETRACK,'hideTrack',()=>saveSettings());if(!GFXS[S.gfx])S.gfx='auto';seg($('#optGfx'),GFXS,'gfx',()=>{saveSettings();gfxApply();});
   if(!FOENS[S.foeN])S.foeN='n1';seg($('#optFoeN'),FOENS,'foeN',()=>saveSettings());
