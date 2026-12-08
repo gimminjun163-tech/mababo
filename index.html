@@ -349,6 +349,9 @@ details.keys b{color:var(--hud);font-weight:500}
         <div class="optrow"><span class="lab" id="labView">시점 (게임 중 H키로 전환)</span><div id="optView" class="seg"></div></div>
         <div class="optrow"><span class="lab">잠복 추적</span><div id="optHideTrack" class="seg"></div></div>
         <div class="optrow"><span class="lab">캐릭터 보스 출몰 (강력한 거대 보스)</span><div id="optCBoss" class="seg"></div></div>
+        <div class="optrow" id="rowGhost"><span class="lab">유렁 소환 (마법사)</span><div id="optGhost" class="seg"></div></div>
+        <div class="optrow" id="rowSpHome"><span class="lab">마법탄 유도 (마법사)</span><div id="optSpHome" class="seg"></div></div>
+        <div class="optrow" id="rowSpSpd"><span class="lab">마법탄 속도 (마법사)</span><div id="optSpSpd" class="seg"></div></div>
         <div class="optrow"><span class="lab">나타나는 적의 수 (많을수록 렉이 생길 수 있음)</span><div id="optFoeN" class="seg"></div></div>
         <div class="optrow"><span class="lab">적군 이동속도</span><div id="optSpdFoe" class="seg"></div></div>
         <div class="optrow"><span class="lab">아군 이동속도 (나 포함 · 분대원·지원군)</span><div id="optSpdAlly" class="seg"></div></div>
@@ -381,7 +384,7 @@ details.keys b{color:var(--hud);font-weight:500}
           <p><b>온라인 대전 규칙</b> 죽으면 10초 뒤 부활하고, 제한 시간(3분~1시간, 먼저 들어온 사람 기준)이 끝나면 킬 수로 승패를 가려요. 팀전은 팀 킬 합계로 판정해요.</p>
           <p><b>1인칭 무기</b> 1인칭 시점에서 들고 있는 총과 손이 화면 오른쪽 아래에 보여요. 우클릭 조준 시 가운데로 올라오고, 쏘면 반동, 재장전·무기 교체 때 움직여요.</p>
           <p><b>총기 파츠</b> 보급상자나 쓰러뜨린 적에게서 소음기·확대경·소염기(반동·탄 퍼짐 감소)·확장 탄창(탄창 1.5배)을 얻을 수 있어요. 들고 있는 총에 달 수 있으면 바로 달리고, 아니면 가방(B)의 파츠 칸에서 원하는 총에 달거나 뺄 수 있어요. 소음기는 총소리를 줄이고 위치를 숨겨 주고, 확대경은 우클릭 확대 조준을 해 줘요(저격총은 원래 달려 있음).</p>
-          <p><b>마법사</b> 병과에서는 지팡이로 주문 18가지를 써요(숫자키·마우스 휠로 고르기). Q/E/R 스킬: "디져수"(조준한 상대를 바로 쓰러뜨림), "나를따라라"(조준한 상대가 내 편), "나와르아으아츈몬"(주위 유렁 모두 제거). 마법사로 싸우면 유렁이 함께 나타나 가까이 오면 계속 피해를 줘요. "빛빛빛!"을 켜면 유렁이 다가오지 못해요.</p>
+          <p><b>마법사</b> 설정에서 유렁 소환(안 함/소환/많이), 마법탄 유도(끔~강하게), 마법탄 속도(x0.5~x5)를 고를 수 있어요. 병과에서는 지팡이로 주문 18가지를 써요(숫자키·마우스 휠로 고르기). Q/E/R 스킬: "디져수"(조준한 상대를 바로 쓰러뜨림), "나를따라라"(조준한 상대가 내 편), "나와르아으아츈몬"(주위 유렁 모두 제거). 마법사로 싸우면 유렁이 함께 나타나 가까이 오면 계속 피해를 줘요. "빛빛빛!"을 켜면 유렁이 다가오지 못해요.</p>
           <p><b>캐릭터 보스</b> 설정의 '캐릭터 보스 출몰'을 켜면 3웨이브마다(또는 매 웨이브) 오리지널 거대 보스가 나와요. 푸딩 거인(굴러 돌진·점프 충격파), 망치 두더지(땅속 습격·망치 충격파), 구름 마법사(별 탄·번개), 태엽 곰 병정(코르크 미사일·회전 돌격·북 충격파). 충격파는 점프하면 피할 수 있고, 체력이 40% 아래로 떨어지면 더 사나워져요.</p>
           <p><b>잠복 중 사격</b> 보병 설정에서 Shift 잠복 중에 총을 쏠 수 있게(쏘면 위치가 드러남 / 드러나지 않음) 하거나, 아예 못 쏘게 할 수 있어요.</p>
           <p><b>적의 수</b> 설정에서 웨이브마다 나타나는 적을 ×1(기본)부터 ×50까지 늘릴 수 있어요. 대형 표적(보스)과 적 항모는 늘지 않고, 일반 웨이브는 한 번에 최대 800기까지예요.</p>
@@ -663,7 +666,7 @@ const MODES={wave:{name:'웨이브 (AI 적)'},horde:{name:'인해전술 (무한 
 const PVPTIMES={t3:{name:'3분',m:3},t5:{name:'5분',m:5},t10:{name:'10분',m:10},t15:{name:'15분',m:15},t20:{name:'20분',m:20},t30:{name:'30분',m:30},t45:{name:'45분',m:45},t60:{name:'1시간',m:60}};
 const PVPTEAMS={ffa:{name:'개인전 (1:1:1…)'},team:{name:'팀전 (빨강 vs 파랑)'}};
 const TEAMPICK={auto:{name:'자동'},red:{name:'빨강'},blue:{name:'파랑'}};
-const S={cboss:'off',relSnd:'real',foeN:'n1',gfx:'auto',hideFire:'yes',spdAlly:'x1',spdFoe:'x1',gunSnd:'real',pvpTime:'t10',expSize:'s1',expDmg:'off',drop:'some',jetLevel:'on',load:'def',loadout:null,gRatio:'g2',civ:'off',keymap:{},balance:'off',sfx:'off',sfxVol:'60',battle:'orig',touchUI:'auto',hideTrack:'off',view:'third',hpFoe:'1',hpMe:'1',bldg:'off',mouseLock:'on',cls:'ship',type:1,terrain:'coast',time:'day',size:'normal',diff:'normal',reload:'auto',paint:'std',wave:'normal',squadMode:'squad',squadMove:'follow',foeCls:'mine',foeVar:'random',mode:'wave',pvpCode:'main',pvpTeam:'ffa',teamPick:'auto',hordeSize:'big',model:'base',nick:'',seed:(Math.random()*1e6)|0};
+const S={ghost:'on',spHome:'off',spSpd:'x1',cboss:'off',relSnd:'real',foeN:'n1',gfx:'auto',hideFire:'yes',spdAlly:'x1',spdFoe:'x1',gunSnd:'real',pvpTime:'t10',expSize:'s1',expDmg:'off',drop:'some',jetLevel:'on',load:'def',loadout:null,gRatio:'g2',civ:'off',keymap:{},balance:'off',sfx:'off',sfxVol:'60',battle:'orig',touchUI:'auto',hideTrack:'off',view:'third',hpFoe:'1',hpMe:'1',bldg:'off',mouseLock:'on',cls:'ship',type:1,terrain:'coast',time:'day',size:'normal',diff:'normal',reload:'auto',paint:'std',wave:'normal',squadMode:'squad',squadMove:'follow',foeCls:'mine',foeVar:'random',mode:'wave',pvpCode:'main',pvpTeam:'ffa',teamPick:'auto',hordeSize:'big',model:'base',nick:'',seed:(Math.random()*1e6)|0};
 try{const s=JSON.parse(localStorage.getItem('steelfront.settings')||'null');if(s&&CLASSES[s.cls]&&TERRAINS[s.terrain])Object.assign(S,s,{seed:(Math.random()*1e6)|0});}catch(e){}
 function saveSettings(){try{localStorage.setItem('steelfront.settings',JSON.stringify(S));}catch(e){}}
 function getBest(){try{return JSON.parse(localStorage.getItem('steelfront.best')||'{}');}catch(e){return {};}}
@@ -3123,7 +3126,7 @@ function startWave(n){
     if(S.balance==='guer'){const gr=(GRATIOS[S.gRatio]||GRATIOS.g2).r,mine=1+have+allyN,want=Math.min(130,Math.ceil(mine*gr*(G.battle==='tri'?2:1)));const landOK=!TP.noLand;
       while(list.length<want&&pool.length){const k=landOK&&Math.random()<.55?'inf':pick(pool);list.push(k);gList.push(list.length-1);extra++;}}
   }
-  if(!G.pvp&&G.player&&G.player.mage){const gn=Math.min(40,Math.round((1+Math.floor(n*.8))*foeN()));for(let i=0;i<gn;i++)G.sched.push({t:10+i*2.5,fn:()=>ghostSpawn(n)});}
+  if(!G.pvp&&G.player&&G.player.mage&&S.ghost!=='off'){const gn=Math.min(60,Math.round((1+Math.floor(n*.8))*foeN()*(S.ghost==='many'?2.5:1)));for(let i=0;i<gn;i++)G.sched.push({t:10+i*2.5,fn:()=>ghostSpawn(n)});}
   if(!G.pvp&&S.cboss!=='off'&&(S.cboss==='w1'||n%3===0)){const ks=Object.keys(CBDEF);const k=ks[(G.cbIdx=(G.cbIdx||0)+1)%ks.length];G.sched.push({t:2.5,fn:()=>cbSpawn(k,n)});}
   const gSet=new Set(gList);const gap=clamp(30/list.length,.03,.3);list.forEach((k,i)=>G.sched.push({t:i*gap,fn:()=>spawnEnemy(k,n,null,gSet.has(i)?{guer:true}:null)}));
   const boss=list.some(k=>{const bk=k.split(':')[0];return EK[bk]&&EK[bk].boss&&!(EV[k]&&EV[k].boss===false);});
@@ -3388,6 +3391,9 @@ function civTick(dt){
 }
 // ================= 캐릭터 보스 (오리지널 만화풍 거대 보스) =================
 const CBOSSOPTS={off:{name:'없음'},w3:{name:'3웨이브마다'},w1:{name:'매 웨이브'}};
+const GHOSTOPTS={off:{name:'안 함'},on:{name:'소환'},many:{name:'많이 소환'}};
+const SPHOMEOPTS={off:{name:'끔'},weak:{name:'약하게'},on:{name:'켬'},strong:{name:'강하게'}};
+const SPSPDOPTS={x05:{name:'x0.5',m:.5},x1:{name:'x1',m:1},x2:{name:'x2',m:2},x3:{name:'x3',m:3},x5:{name:'x5',m:5}};
 const CBDEF={
   pudding:{name:'푸딩 거인',hp:9000,speed:9,keep:30,score:4000,desc:'굴러서 돌진하고, 뛰어올라 땅을 찍어 충격파를 내요'},
   mole:{name:'망치 두더지',hp:8000,speed:7,keep:24,score:4000,desc:'땅속으로 파고들어 발밑에서 튀어나오고, 망치로 땅을 내려쳐요'},
@@ -3626,10 +3632,17 @@ function spConfTick(u,dt){const s=u.sp;if(!(s&&s.conf>0)||spIncap(u))return fals
 // ---- 주문 탄 (빛나는 구슬)
 const SPB=[];
 function spBolt(p,k,from,dir){const S_=SPELLS[k];const core=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),new THREE.MeshBasicMaterial({color:S_.col}));core.position.copy(from);scene.add(core);
-  SPB.push({k,pos:from.clone(),prev:from.clone(),vel:dir.clone().multiplyScalar(k==='fire'?110:140),life:3,m:core,col:S_.col});}
+  const sp=(k==='fire'?110:140)*((SPSPDOPTS[S.spSpd]||SPSPDOPTS.x1).m);
+  let tgt=null;if(S.spHome!=='off'){tgt=G.aimUnit&&G.aimUnit.alive&&G.aimUnit.team!=='ally'&&!G.aimUnit.isPlayer?G.aimUnit:spConePick(from,dir,.9);}
+  SPB.push({k,pos:from.clone(),prev:from.clone(),vel:dir.clone().multiplyScalar(sp),sp,life:Math.min(8,420/sp),m:core,col:S_.col,tgt});}
+function spConePick(from,dir,minDot){let best=null,bs=minDot;for(const u of spTargets()){const v=_e.copy(u.c).sub(from);const d=v.length();if(d>450||d<1)continue;const c=v.divideScalar(d).dot(dir)-d/9000;if(c>bs){bs=c;best=u;}}return best;}
+const SPTURN={weak:1.5,on:4,strong:10};
 function spTargets(){const L=G.enemies.filter(e=>e.alive&&!e.remote);if(G.civAlive)for(const c of G.civAlive)L.push(c);return L;}
 function spBoltTick(dt){
-  for(let i=SPB.length-1;i>=0;i--){const b=SPB[i];b.life-=dt;b.prev.copy(b.pos);b.pos.addScaledVector(b.vel,dt);b.m.position.copy(b.pos);
+  for(let i=SPB.length-1;i>=0;i--){const b=SPB[i];b.life-=dt;
+    if(S.spHome!=='off'){if(b.tgt&&!b.tgt.alive)b.tgt=null;if(!b.tgt&&(b.rt=(b.rt||0)-dt)<=0){b.rt=.15;b.tgt=spConePick(b.pos,_g2.copy(b.vel).normalize(),.75);}
+      if(b.tgt){const want=_g2.copy(b.tgt.c).sub(b.pos).normalize().multiplyScalar(b.sp);b.vel.lerp(want,Math.min(1,(SPTURN[S.spHome]||4)*Math.max(1,b.sp/140)*dt)).setLength(b.sp);}}
+    b.prev.copy(b.pos);b.pos.addScaledVector(b.vel,dt);b.m.position.copy(b.pos);
     fx(true,b.pos,null,b.k==='fire'?1.6:1.1,-1.5,.18,b.col,.9);if(b.k==='fire'&&Math.random()<.6)fx(false,b.pos,_e.set(0,1,0),.6,1.2,.5,0x5a4a40,.4);
     let hit=null;for(const u of spTargets()){const r=(u.soldier||u.civ?.9:u.r*.6)+.4;if(segHitsSphere(b.prev,b.pos,u.c,r)){hit=u;break;}}
     let end=!!hit;const gy=Math.max(height(b.pos.x,b.pos.z),0);if(!end&&(b.pos.y<gy||b.life<=0))end=true;
@@ -5361,6 +5374,10 @@ function renderMenu(){
   if(!TOUCHUIS[S.touchUI])S.touchUI='auto';seg($('#optTouch'),TOUCHUIS,'touchUI',()=>saveSettings());
   if(!HIDETRACK[S.hideTrack])S.hideTrack='off';seg($('#optHideTrack'),HIDETRACK,'hideTrack',()=>saveSettings());if(!GFXS[S.gfx])S.gfx='auto';seg($('#optGfx'),GFXS,'gfx',()=>{saveSettings();gfxApply();});
   if(!CBOSSOPTS[S.cboss])S.cboss='off';seg($('#optCBoss'),CBOSSOPTS,'cboss',()=>saveSettings());
+  if(!GHOSTOPTS[S.ghost])S.ghost='on';seg($('#optGhost'),GHOSTOPTS,'ghost',()=>saveSettings());
+  if(!SPHOMEOPTS[S.spHome])S.spHome='off';seg($('#optSpHome'),SPHOMEOPTS,'spHome',()=>saveSettings());
+  if(!SPSPDOPTS[S.spSpd])S.spSpd='x1';seg($('#optSpSpd'),SPSPDOPTS,'spSpd',()=>saveSettings());
+  $('#rowGhost').hidden=$('#rowSpHome').hidden=$('#rowSpSpd').hidden=S.cls!=='mage';
   if(!FOENS[S.foeN])S.foeN='n1';seg($('#optFoeN'),FOENS,'foeN',()=>saveSettings());
   if(!SPDMULS[S.spdFoe])S.spdFoe='x1';if(!SPDMULS[S.spdAlly])S.spdAlly='x1';seg($('#optSpdFoe'),SPDMULS,'spdFoe',()=>saveSettings());seg($('#optSpdAlly'),SPDMULS,'spdAlly',()=>saveSettings());
   if(!EXPSIZES[S.expSize])S.expSize='s1';seg($('#optExp'),EXPSIZES,'expSize',()=>{saveSettings();renderMenu();});if(!EXPDMGS[S.expDmg])S.expDmg='off';seg($('#optExpDmg'),EXPDMGS,'expDmg',()=>saveSettings());$('#rowExpDmg').hidden=S.expSize==='s1';
