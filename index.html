@@ -269,6 +269,15 @@ body.spectating #weapons,body.spectating #skills,body.spectating #hpTop,body.spe
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .row2 .go{font-size:20px;padding:12px}
 @media (prefers-reduced-motion:reduce){#banner{transition:none}}
+
+/* 무기 이름·설명 전부 보이기: 줄바꿈 허용 · 칸이 많으면 두 줄로 */
+#weapons{flex-wrap:wrap;justify-content:center;align-items:stretch;width:max-content;max-width:calc(100vw - 40px);bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+#weapons .slot,#weapons.many .slot{width:auto;min-width:112px;max-width:210px}
+#weapons .slot .n{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2;padding-right:30px;word-break:keep-all}
+#weapons .slot .s,#weapons.many .slot .s{display:block;white-space:normal;line-height:1.25;word-break:keep-all}
+#weapons.spells{flex-wrap:nowrap}#weapons.spells .slot,#weapons.spells .slot.on{width:auto;min-width:110px;max-width:190px}#weapons.spells .slot.on{max-width:230px}#weapons.spells .slot .n{white-space:normal;padding-right:0}
+@media (max-width:760px){#weapons{max-width:calc(100vw - 20px)}#weapons .slot,#weapons.many .slot{min-width:84px;max-width:150px;padding:4px 6px 6px}#weapons .slot .n{font-size:11px;padding-right:22px}#weapons .slot .s,#weapons.many .slot .s{display:block;font-size:10px}}
+.touchui #weapons .slot,.touchui #weapons.many .slot{min-width:80px;max-width:150px}.touchui #weapons .slot .s{display:block;font-size:10px}
 </style>
 
 <canvas id="gl"></canvas>
@@ -354,7 +363,7 @@ body.spectating #weapons,body.spectating #skills,body.spectating #hpTop,body.spe
         <div class="optrow" id="rowAllyVar"><span class="lab">아군 기종</span><div id="optAllyVar" class="seg"></div></div>
         <div class="optrow" id="rowAllyOnly"><span class="lab">아군 구성</span><div id="optAllyOnly" class="seg"></div></div>
         <h2>팀 옷 색 · 무늬</h2>
-        <div class="optrow"><span class="lab">아군 옷 색</span><div id="optAllyC1" class="seg sw"></div></div>
+        <div class="optrow"><span class="lab">아군 옷 색 (나 포함)</span><div id="optAllyC1" class="seg sw"></div></div>
         <div class="optrow"><span class="lab">아군 무늬</span><div id="optAllyPat" class="seg"></div></div>
         <div class="optrow" id="rowAllyC2"><span class="lab">아군 무늬 색 2</span><div id="optAllyC2" class="seg sw"></div></div>
         <div class="optrow" id="rowAllyC3"><span class="lab">아군 무늬 색 3</span><div id="optAllyC3" class="seg sw"></div></div>
@@ -364,7 +373,6 @@ body.spectating #weapons,body.spectating #skills,body.spectating #hpTop,body.spe
         <div class="optrow" id="rowFoeC3"><span class="lab">적 무늬 색 3</span><div id="optFoeC3" class="seg sw"></div></div>
         <div class="optrow" id="rowPatPrev"><span class="lab">무늬 미리보기 (아군 · 적)</span><div id="patPrev" class="patprev"><canvas width="128" height="128"></canvas><canvas width="128" height="128"></canvas></div></div>
         <div class="optrow"><span class="lab">차량·전투기에도 팀 색 칠하기 (단색)</span><div id="optTeamVeh" class="seg"></div></div>
-        <div class="optrow"><span class="lab">나도 아군 옷 색·무늬 입기 (보병·마법사)</span><div id="optAllyMe" class="seg"></div></div>
         <div class="optrow"><span class="lab">탄약을 다 썼을 때</span><div id="optReload" class="seg"></div></div>
         <div class="optrow"><span class="lab">효과음</span><div id="optSfx" class="seg"></div></div>
         <div class="optrow" id="rowGunSnd"><span class="lab">총소리 스타일</span><div id="optGunSnd" class="seg"></div></div>
@@ -1494,6 +1502,13 @@ function vmUpdate(dt){
   if(VM.magM){VM.magM.visible=R.magV;VM.magM.position.set(0,R.magY,R.magZ);VM.magM.rotation.set(R.magR,0,0);}
   if(!VM.flash&&MF.geo){VM.flash=new THREE.Mesh(MF.geo,MF.mat);VM.scene.add(VM.flash);}
   if(VM.flash){VM.flashT=Math.max(0,(VM.flashT||0)-dt);const on=VM.flashT>0&&!(w&&w.sup);VM.flash.visible=on;if(on){VM.gunG.updateMatrixWorld(true);const mz=new V3(0,.06,(VM.muzzle||.4)+.02+(w&&w.fh?.07:0)).applyMatrix4(VM.gunG.matrixWorld);VM.flash.position.copy(mz);VM.flash.lookAt(mz.x,mz.y,mz.z-1);VM.flash.rotateZ(Math.random()*TAU);const sc=.09*(VM.flashS||1)*(w&&w.fh?.5:1);VM.flash.scale.set(sc,sc,sc*1.6);}}
+  if(p.broom){if(!VM.broomV){const g=new THREE.Group();const st=new THREE.Mesh(new THREE.CylinderGeometry(.022,.026,1.9,8),new THREE.MeshLambertMaterial({color:0x6b4a2a}));st.rotation.x=Math.PI/2;st.position.z=-.75;g.add(st);
+      const tip=new THREE.Mesh(new THREE.SphereGeometry(.03,8,6),new THREE.MeshBasicMaterial({color:0xfff0b0}));tip.position.z=-1.7;g.add(tip);const band=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.05,8),new THREE.MeshLambertMaterial({color:0x8a2a2a}));band.rotation.x=Math.PI/2;band.position.z=-.05;g.add(band);
+      const hand=new THREE.Mesh(new THREE.BoxGeometry(.07,.06,.09),new THREE.MeshLambertMaterial({color:0xc99f80}));hand.position.set(.0,.03,-.42);g.add(hand);const sl=new THREE.Mesh(new THREE.BoxGeometry(.075,.07,.22),new THREE.MeshLambertMaterial({color:new THREE.Color(G.paintCol!=null?G.paintCol:0x3c2f6a)}));sl.position.set(-.02,.0,-.25);sl.rotation.y=.25;g.add(sl);
+      if(!VM.scene.children.some(o=>o.isLight)){VM.scene.add(new THREE.HemisphereLight(0xffffff,0x444444,1));}VM.scene.add(g);VM.broomV=g;}
+    VM.broomV.visible=true;const t=G.time;VM.broomV.position.set(-.06+Math.sin(t*1.7)*.006,-.36+Math.sin(t*2.4)*.012,-.05);VM.broomV.rotation.set(.04-(p.bPitch||0)*.35,(p.bBank||0)*-.12,(p.bBank||0)*.35);
+    VM.gunG.position.x+=.06;VM.gunG.position.y+=.03;VM.gunG.rotation.z+=(p.bBank||0)*.3;}
+  else if(VM.broomV)VM.broomV.visible=false;
   if(VM.armL){const b=VM.armL.userData.base;VM.armL.position.set(b.p.x+R.lx,b.p.y+R.ly,b.p.z+R.lz);VM.armL.rotation.set(b.r.x+R.lrx,b.r.y,b.r.z);}
 }
 // 3인칭: 장전할 때 총을 비스듬히 내리고 흔듦
@@ -3066,8 +3081,9 @@ function selT(cls,ti,mid){
 }
 function curT(){return selT(S.cls,S.type,S.model);}
 function buildPlayerModel(cls,T,col){
-  const c=col==null?DEFCOL[cls]:col;
-  const me=S.allyMe==='on'?teamCloth('ally',c):null,mc=me&&me.set?me.col:c,mp=me&&me.set?me.pat:null;
+  const me=teamCloth('ally',col==null?DEFCOL[cls]:col),mc=me&&me.set?me.col:(col==null?DEFCOL[cls]:col),mp=me&&me.set?me.pat:null;
+  // 아군 옷 색에는 나도 포함 · 차량에도 팀 색 칠하기를 켜면 내 차량도 아군 색
+  const c=me&&me.set&&S.teamVeh==='on'?me.col:(col==null?DEFCOL[cls]:col);
   if(cls==='infantry')return makeSoldier(mc,T.id,mp);
   if(cls==='wolsu')return makeWolsu(col==null&&!(me&&me.set)?(TCOLW[T.id]||c):mc,T.id,mp);
   if(cls==='mage')return T.ghost?makeGhost(c):makeWizard(T.id==='darkmage'&&col==null&&!(me&&me.set)?0x231a2a:mc,T.id,mp,S.wand);
@@ -4009,7 +4025,9 @@ function broomMove(p,dt,ax){const fw=aimDir(_a),rt=_b.set(-Math.cos(G.camYaw),0,
   const hs=Math.hypot(p.bVel.x,p.bVel.z);if(hs>1)p.yaw+=clamp(angDiff(p.yaw,Math.atan2(p.bVel.x,p.bVel.z)),-4*dt,4*dt);else p.yaw+=clamp(angDiff(p.yaw,G.camYaw),-3*dt,3*dt);
   p.speed=p.bVel.length();p.mvx=p.bVel.x;p.mvz=p.bVel.z;p.vy=0;p.air=true;p.hidden=false;p.coverType=null;p.inBld=null;
   const bank=clamp(angDiff(p.yaw,G.camYaw)*.4-ax.x*.25,-.5,.5),pitch=clamp(-p.bVel.y/sp*.35+(ax.y>0?.12:0),-.4,.4);
+  p.bBank=lerp(p.bBank||0,bank,Math.min(1,dt*5));p.bPitch=lerp(p.bPitch||0,pitch,Math.min(1,dt*5));p.bFast=lerp(p.bFast||0,fast?1:0,Math.min(1,dt*3));
   p.model.position.copy(p.pos);p.model.rotation.set(pitch,p.yaw,bank,'YXZ');
+  if(S.view==='first'&&p.speed>12&&Math.random()<dt*(p.speed*1.2)){const fw2=aimDir(_d),q=camera.position.clone().addScaledVector(fw2,rand(6,12)).add(new V3(rand(-3,3),rand(-2,2),rand(-3,3)));fx(false,q,p.bVel.clone().multiplyScalar(-.9),.12,.1,.35,0xffffff,.5);}
   const P=p.parts;P.thL.rotation.set(-1.35,0,-.25);P.thR.rotation.set(-1.35,0,.25);P.knL.rotation.set(1.45,0,0);P.knR.rotation.set(1.45,0,0);P.hips.rotation.y=0;P.torso.rotation.set(.12,0,0);
   if(Math.random()<dt*(10+p.speed))fx(false,_e.copy(p.pos).add(_f.set(-Math.sin(p.yaw)*1.4,.8,-Math.cos(p.yaw)*1.4)),_f.set(rand(-.5,.5),rand(-.2,.4),rand(-.5,.5)),.5,1.2,.6,0xe8dcc0,.45);
   if(fast&&Math.random()<dt*20)fx(true,_e.copy(p.pos).add(_f.set(-Math.sin(p.yaw)*1.6,.8,-Math.cos(p.yaw)*1.6)),null,.4,-.2,.3,0xfff0b0,1);
@@ -5017,13 +5035,14 @@ function updateCamera(dt){
   const aim=aimDir(_a);
   if(S.view==='first'&&p.alive&&G.state==='play'){
     const fp=_b.copy(p.model.position);
-    if(p.cls==='infantry'){fp.y+=p.eye-.04;fp.addScaledVector(aim,.32);}
+    if(p.cls==='infantry'&&p.broom){fp.copy(p.pos);fp.y+=1.5+Math.sin(G.time*2.4)*.05;fp.addScaledVector(aim,.25);}
+    else if(p.cls==='infantry'){fp.y+=p.eye-.04;fp.addScaledVector(aim,.32);}
     else if(air){_e.set(0,p.cls==='heli'?.5:.95,p.cls==='heli'?2.2:(p.T.id==='bomber'?9:3.9)*(p.T.msc||1)).applyQuaternion(p.model.quaternion);fp.add(_e);}
     else if(p.domain==='sea')fp.y+=p.eye*1.15;else fp.y+=p.eye*.95;
     p.model.visible=!(p.cls==='infantry'||air);
     camera.position.copy(fp);if(G.shake>0){camera.position.add(rv(G.shake*.6));G.shake=Math.max(0,G.shake-dt*2.2);}
-    camera.lookAt(_d.copy(fp).addScaledVector(aim,100));
-    const fov1=G.zoom?(air?42:scopeOf(p)?scopeOf(p):p.cls==='infantry'?40:28):(air?72:70);camera.fov=lerp(camera.fov,fov1,1-Math.exp(-dt*8));camera.updateProjectionMatrix();camera.updateMatrixWorld();return;}
+    camera.lookAt(_d.copy(fp).addScaledVector(aim,100));if(p.broom)camera.rotateZ(-(p.bBank||0)*.7);
+    const fov1=G.zoom?(air?42:scopeOf(p)?scopeOf(p):p.cls==='infantry'?40:28):p.broom?70+clamp((p.speed-8)*.35,0,10)+(p.bFast||0)*6:(air?72:70);camera.fov=lerp(camera.fov,fov1,1-Math.exp(-dt*8));camera.updateProjectionMatrix();camera.updateMatrixWorld();return;}
   if(p.model&&!p.model.visible&&p.alive)p.model.visible=true;
   const dist=p.camDist*(G.zoom?.65:1)*G.camScale*(p.inBld?.5:1);
   const pivot=_b.copy(p.model.position);pivot.y+=p.eye;if(p.cls==='infantry'){pivot.x-=Math.cos(G.camYaw)*.7;pivot.z+=Math.sin(G.camYaw)*.7;}
@@ -6082,7 +6101,7 @@ function renderMenu(){
     const solid=S[t+'Pat']==='solid';$('#row'+T_+'C2').hidden=solid;$('#row'+T_+'C3').hidden=solid;
     for(const [id,O] of [['C1',UCOLS],['C2',UC2],['C3',UC3]]){const el=$('#opt'+T_+id);[...el.children].forEach((b,i)=>{const k=Object.keys(O)[i],c=O[k].col;if(c!=null){const d=document.createElement('i');d.className='swd';d.style.background='#'+c.toString(16).padStart(6,'0');b.prepend(d);}});}}
   $('#rowPatPrev').hidden=S.allyPat==='solid'&&S.foePat==='solid';patPreview();
-  seg($('#optTeamVeh'),{off:{name:'안 함'},on:{name:'칠하기'}},'teamVeh');seg($('#optAllyMe'),{off:{name:'내 도색 유지'},on:{name:'아군과 같게'}},'allyMe',()=>setPreview());
+  seg($('#optTeamVeh'),{off:{name:'안 함'},on:{name:'칠하기'}},'teamVeh');
   if(!ONLYOPTS[S.foeOnly])S.foeOnly='mix';seg($('#optFoeOnly'),ONLYOPTS,'foeOnly');$('#rowFoeOnly').hidden=S.mode==='horde'||S.foeCls==='only'||S.foeCls==='infonly';
   if(!ALLYCLS[S.allyCls])S.allyCls='auto';seg($('#optAlly'),ALLYCLS,'allyCls',()=>{S.allyVar='random';renderMenu();});
   {const ac=S.allyCls==='mine'?S.cls:S.allyCls;const vs=FOEVARS[ac];$('#rowAllyVar').hidden=!vs||S.allyCls==='auto';$('#rowAllyOnly').hidden=S.allyCls==='auto';
