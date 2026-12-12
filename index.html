@@ -101,6 +101,7 @@ details.keys b{color:var(--hud);font-weight:500}
 #hpbar{height:9px;background:#26312a;position:relative;overflow:hidden}
 #hpfill{position:absolute;inset:0 auto 0 0;background:var(--good);width:100%}
 #hpbox .st{display:flex;justify-content:space-between;font-size:13px;color:var(--dim)} #hpbox .st b{color:var(--hud);font-weight:400}
+body.spectating #weapons,body.spectating #skills,body.spectating #hpTop,body.spectating #hpbox,body.spectating #touch{display:none!important}
 #weapons.many .slot{width:92px}#weapons.many .slot .s{display:none}
 #weapons.spells{flex-wrap:nowrap;justify-content:center;gap:3px}#weapons.spells .slot.far{display:none}#weapons.spells .slot.on .n{font-size:13px}#weapons.spells .slot .a{display:none}#weapons.spells .slot{display:flex;flex-direction:column;align-items:flex-start;width:104px;padding:4px 7px 5px 18px}#weapons.spells .slot.on{width:150px}#weapons.spells .slot .n{font-size:11px;white-space:nowrap}#weapons.spells .slot .s{display:block;white-space:normal;font-size:10px;line-height:1.25;text-align:left;margin-top:2px;color:#c9d2bd}#weapons.spells .slot.on .s{font-size:11px;color:#fff}
 #weapons{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:6px}
@@ -318,6 +319,7 @@ details.keys b{color:var(--hud);font-weight:500}
         <div id="optMode" class="seg"></div>
         <div class="optrow" id="rowBattle"><span class="lab">전투 방식 (무한 웨이브)</span><div id="optBattle" class="seg"></div></div>
         <div class="optrow" id="rowBalance"><span class="lab">적 규모 (팀전·3팀 혼전)</span><div id="optBalance" class="seg"></div></div>
+        <div class="optrow" id="rowSpec"><span class="lab">관전 모드 (나는 빠지고 AI 아군 1명이 대신 싸움)</span><div id="optSpec" class="seg"></div></div>
         <div class="optrow" id="rowGRatio"><span class="lab">게릴라 비율 (내 팀 대비 적 수)</span><div id="optGRatio" class="seg"></div></div>
         <div id="pvpBox" class="pvpbox" hidden>
           <div class="pvprow"><label for="pvpNick">닉네임</label><input id="pvpNick" maxlength="12" autocomplete="off"></div>
@@ -339,6 +341,10 @@ details.keys b{color:var(--hud);font-weight:500}
         <div class="optrow" id="rowHorde"><span class="lab">인해전술 규모</span><div id="optHorde" class="seg"></div></div>
         <div class="optrow" id="rowFoe"><span class="lab">주로 나오는 적 (병과)</span><div id="optFoe" class="seg"></div></div>
         <div class="optrow" id="rowFoeVar"><span class="lab">적 기종</span><div id="optFoeVar" class="seg"></div></div>
+        <div class="optrow" id="rowFoeOnly"><span class="lab">적 구성</span><div id="optFoeOnly" class="seg"></div></div>
+        <div class="optrow" id="rowAlly"><span class="lab">주로 나오는 아군 (병과) · 팀전·3팀 혼전·관전</span><div id="optAlly" class="seg"></div></div>
+        <div class="optrow" id="rowAllyVar"><span class="lab">아군 기종</span><div id="optAllyVar" class="seg"></div></div>
+        <div class="optrow" id="rowAllyOnly"><span class="lab">아군 구성</span><div id="optAllyOnly" class="seg"></div></div>
         <div class="optrow"><span class="lab">탄약을 다 썼을 때</span><div id="optReload" class="seg"></div></div>
         <div class="optrow"><span class="lab">효과음</span><div id="optSfx" class="seg"></div></div>
         <div class="optrow" id="rowGunSnd"><span class="lab">총소리 스타일</span><div id="optGunSnd" class="seg"></div></div>
@@ -362,6 +368,10 @@ details.keys b{color:var(--hud);font-weight:500}
         <div class="optrow" id="rowCiv"><span class="lab">민간인 추가 (건물에서 주기적으로 나옴 · 온라인 대전 제외)</span><div id="optCiv" class="seg"></div></div>
         <div class="optrow"><span class="lab">모바일 터치 버튼</span><div id="optTouch" class="seg"></div></div>
         <div class="optrow"><span class="lab">적 체력 배율</span><div id="optHpFoe" class="seg"></div></div>
+        <div class="optrow"><span class="lab">적 공격력 배율</span><div id="optDmgFoe" class="seg"></div></div>
+        <div class="optrow"><span class="lab">아군 체력 배율 (분대원·지원군 · 나 제외)</span><div id="optHpAlly" class="seg"></div></div>
+        <div class="optrow"><span class="lab">아군 공격력 배율 (나 제외)</span><div id="optDmgAlly" class="seg"></div></div>
+        <div class="optrow" id="rowAllyN"><span class="lab">아군 수 배율 (팀전·3팀 혼전)</span><div id="optAllyN" class="seg"></div></div>
         <div class="optrow"><span class="lab">내 체력 배율 (온라인 대전 제외)</span><div id="optHpMe" class="seg"></div></div>
         <div class="optrow" id="rowSquad"><span class="lab">보병 편성</span><div id="optSquad" class="seg"></div></div>
         <div class="optrow" id="rowJetLevel"><span class="lab">자동 수평 유지 (전투기)</span><div id="optJetLevel" class="seg"></div></div>
@@ -384,6 +394,7 @@ details.keys b{color:var(--hud);font-weight:500}
           <p><b>온라인 대전 규칙</b> 죽으면 10초 뒤 부활하고, 제한 시간(3분~1시간, 먼저 들어온 사람 기준)이 끝나면 킬 수로 승패를 가려요. 팀전은 팀 킬 합계로 판정해요.</p>
           <p><b>1인칭 무기</b> 1인칭 시점에서 들고 있는 총과 손이 화면 오른쪽 아래에 보여요. 우클릭 조준 시 가운데로 올라오고, 쏘면 반동, 재장전·무기 교체 때 움직여요.</p>
           <p><b>총기 파츠</b> 보급상자나 쓰러뜨린 적에게서 소음기·확대경·소염기(반동·탄 퍼짐 감소)·확장 탄창(탄창 1.5배)을 얻을 수 있어요. 들고 있는 총에 달 수 있으면 바로 달리고, 아니면 가방(B)의 파츠 칸에서 원하는 총에 달거나 뺄 수 있어요. 소음기는 총소리를 줄이고 위치를 숨겨 주고, 확대경은 우클릭 확대 조준을 해 줘요(저격총은 원래 달려 있음).</p>
+          <p><b>관전 모드</b>를 켜면 나는 전투에서 빠지고 내 병과의 AI 아군 1명이 대신 싸워요. 클릭·Tab으로 다른 유닛을 따라가고, F로 자유 시점(WASD·Space·C)으로 바꿔요. 아군이 모두 쓰러지면 끝나요. <b>아군/적 구성</b>에서 병과·기종을 고르고 "이것만 나옴"으로 그 종류만 나오게 할 수 있고, 아군·적의 체력·공격력·수를 각각 ×50까지 바꿀 수 있어요(아군 수는 팀전·3팀 혼전).</p>
           <p><b>마법사</b> 설정에서 유렁 소환(안 함/소환/많이), 마법탄 유도(끔~강하게), 마법탄 속도(x0.5~x5)를 고를 수 있어요. 병과에서는 지팡이로 주문 18가지를 써요(숫자키·마우스 휠로 고르기). Q/E/R 스킬: "디져수"(조준한 상대를 바로 쓰러뜨림), "나를따라라"(조준한 상대가 내 편), "나와르아으아츈몬"(주위 유렁 모두 제거). 마법사로 싸우면 유렁이 함께 나타나 가까이 오면 계속 피해를 줘요. "빛빛빛!"을 켜면 유렁이 다가오지 못해요.</p>
           <p><b>캐릭터 보스</b> 설정의 '캐릭터 보스 출몰'을 켜면 3웨이브마다(또는 매 웨이브) 오리지널 거대 보스가 나와요. 푸딩 거인(굴러 돌진·점프 충격파), 망치 두더지(땅속 습격·망치 충격파), 구름 마법사(별 탄·번개), 태엽 곰 병정(코르크 미사일·회전 돌격·북 충격파). 충격파는 점프하면 피할 수 있고, 체력이 40% 아래로 떨어지면 더 사나워져요.</p>
           <p><b>잠복 중 사격</b> 보병 설정에서 Shift 잠복 중에 총을 쏠 수 있게(쏘면 위치가 드러남 / 드러나지 않음) 하거나, 아예 못 쏘게 할 수 있어요.</p>
@@ -573,7 +584,10 @@ EK.inf={name:'적 보병',domain:'land',hp:45,speed:6.5,score:40,soldier:true};
 for(const k of ['tank','heavytank','apc','boat','bigship','ecarrier','battery','aa'])EK[k].armored=true;
 const RELOADS={auto:{name:'자동 재장전'},manual:{name:'수동 (F키)'}};
 const SFXS={off:{name:'없음'},on:{name:'켜기'}};const GUNSNDS={real:{name:'실제 같이'},synth:{name:'지금처럼 (전자음 느낌)'}};const RELSNDS={real:{name:'실제 같이'},simple:{name:'지금처럼 (철컥만)'}};const SFXVOLS={'30':{name:'작게'},'60':{name:'보통'},'100':{name:'크게'}};
-const HPMULS={'1':{name:'×1'},'3':{name:'×3'},'5':{name:'×5'},'10':{name:'×10'},'30':{name:'×30'},'50':{name:'×50'}};
+const HPMULS={'1':{name:'×1'},'2':{name:'×2'},'3':{name:'×3'},'5':{name:'×5'},'10':{name:'×10'},'20':{name:'×20'},'30':{name:'×30'},'50':{name:'×50'}};
+const ONLYOPTS={mix:{name:'섞어서 (주로 이것)'},only:{name:'이것만 나옴'}};
+const ALLYCLS={auto:{name:'적과 같은 구성'},mine:{name:'내 병과'},ship:{name:'전투함'},carrier:{name:'항공모함'},tank:{name:'전차'},infantry:{name:'보병'},heli:{name:'헬기'},jet:{name:'전투기'},mage:{name:'마법사'}};
+const SPECOPTS={off:{name:'끔 (내가 싸움)'},on:{name:'관전'}};
 const TOUCHUIS={auto:{name:'자동 (터치 기기)'},on:{name:'항상 보이기'},off:{name:'끄기'}};
 const BALANCES={off:{name:'기본'},on:{name:'아군만큼 대등하게'},guer:{name:'게릴라 (적이 더 많음)'}};
 const GRATIOS={g15:{name:'1.5배',r:1.5},g2:{name:'2배',r:2},g3:{name:'3배',r:3},g5:{name:'5배',r:5}};
@@ -666,7 +680,7 @@ const MODES={wave:{name:'웨이브 (AI 적)'},horde:{name:'인해전술 (무한 
 const PVPTIMES={t3:{name:'3분',m:3},t5:{name:'5분',m:5},t10:{name:'10분',m:10},t15:{name:'15분',m:15},t20:{name:'20분',m:20},t30:{name:'30분',m:30},t45:{name:'45분',m:45},t60:{name:'1시간',m:60}};
 const PVPTEAMS={ffa:{name:'개인전 (1:1:1…)'},team:{name:'팀전 (빨강 vs 파랑)'}};
 const TEAMPICK={auto:{name:'자동'},red:{name:'빨강'},blue:{name:'파랑'}};
-const S={ghost:'on',spHome:'off',spSpd:'x1',cboss:'off',relSnd:'real',foeN:'n1',gfx:'auto',hideFire:'yes',spdAlly:'x1',spdFoe:'x1',gunSnd:'real',pvpTime:'t10',expSize:'s1',expDmg:'off',drop:'some',jetLevel:'on',load:'def',loadout:null,gRatio:'g2',civ:'off',keymap:{},balance:'off',sfx:'off',sfxVol:'60',battle:'orig',touchUI:'auto',hideTrack:'off',view:'third',hpFoe:'1',hpMe:'1',bldg:'off',mouseLock:'on',cls:'ship',type:1,terrain:'coast',time:'day',size:'normal',diff:'normal',reload:'auto',paint:'std',wave:'normal',squadMode:'squad',squadMove:'follow',foeCls:'mine',foeVar:'random',mode:'wave',pvpCode:'main',pvpTeam:'ffa',teamPick:'auto',hordeSize:'big',model:'base',nick:'',seed:(Math.random()*1e6)|0};
+const S={foeOnly:'mix',allyCls:'auto',allyVar:'random',allyOnly:'mix',dmgFoe:'1',dmgAlly:'1',hpAlly:'1',allyN:'n1',spectate:'off',ghost:'on',spHome:'off',spSpd:'x1',cboss:'off',relSnd:'real',foeN:'n1',gfx:'auto',hideFire:'yes',spdAlly:'x1',spdFoe:'x1',gunSnd:'real',pvpTime:'t10',expSize:'s1',expDmg:'off',drop:'some',jetLevel:'on',load:'def',loadout:null,gRatio:'g2',civ:'off',keymap:{},balance:'off',sfx:'off',sfxVol:'60',battle:'orig',touchUI:'auto',hideTrack:'off',view:'third',hpFoe:'1',hpMe:'1',bldg:'off',mouseLock:'on',cls:'ship',type:1,terrain:'coast',time:'day',size:'normal',diff:'normal',reload:'auto',paint:'std',wave:'normal',squadMode:'squad',squadMove:'follow',foeCls:'mine',foeVar:'random',mode:'wave',pvpCode:'main',pvpTeam:'ffa',teamPick:'auto',hordeSize:'big',model:'base',nick:'',seed:(Math.random()*1e6)|0};
 const SDEF=JSON.parse(JSON.stringify(S));
 // 설정 불러오기: 잘못된 값이 하나 있어도 나머지는 그대로 유지 (병과·지형만 따로 확인)
 function applySaved(o){if(!o||typeof o!=='object')return false;for(const k in o){if(k==='seed'||k==='_t')continue;if(o[k]!==undefined&&(k in SDEF||k==='loadout'||k==='keymap'))S[k]=o[k];}
@@ -1424,7 +1438,7 @@ function vmReloadPose(r){
   return P;
 }
 function vmUpdate(dt){
-  const p=G.player;if(!p||p.cls!=='infantry'||!p.alive||S.view!=='first'||G.state!=='play'){VM.show=false;if(p&&p.parts&&p.parts.gunSlot&&p.alive&&p.w){const w0=p.w[p.wi];setHeldGun(p.parts,heldSpec(w0),attStr(w0));tpReload(p);}return;}
+  const p=G.player;if(!p||p.cls!=='infantry'||!p.alive||S.view!=='first'||G.state!=='play'||G.spec){VM.show=false;if(p&&p.parts&&p.parts.gunSlot&&p.alive&&p.w){const w0=p.w[p.wi];setHeldGun(p.parts,heldSpec(w0),attStr(w0));tpReload(p);}return;}
   const w=p.w[p.wi];const spec=heldSpec(w);vmSetGun(spec,G.paintCol!=null?G.paintCol:DEFCOL.infantry,attStr(w));if(p.parts&&p.parts.gunSlot){setHeldGun(p.parts,spec,attStr(w));tpReload(p);}
   const sp=Math.hypot(p.vel?p.vel.x:0,p.vel?p.vel.z:0)||(p.moveSp||0);VM.bob+=dt*(sp>.5?Math.min(sp,9)*1.6:1.2);
   VM.kick=Math.max(0,VM.kick-dt*9);VM.ads=lerp(VM.ads,G.zoom&&!(w&&w.reload>0)?1:0,Math.min(1,dt*10));VM.swap=Math.max(0,VM.swap-dt*4);
@@ -2991,6 +3005,19 @@ function mkWeapon(spec,T,lvl){lvl=lvl||0;const [id,vid]=parseW(spec);const V=gun
 const JETLEVELS={on:{name:'켜기 (뒤집힘 방지)'},off:{name:'끄기 (자유 비행 · 루프 가능)'}};
 const FOENS={n1:{name:'×1',m:1},n2:{name:'×2',m:2},n3:{name:'×3',m:3},n5:{name:'×5',m:5},n10:{name:'×10',m:10},n20:{name:'×20',m:20},n30:{name:'×30',m:30},n50:{name:'×50',m:50}};
 function foeN(){return G.pvp?1:(FOENS[S.foeN]||FOENS.n1).m;}
+function allyMul(){return G.pvp?1:(FOENS[S.allyN]||FOENS.n1).m;}
+// 아군 구성: '적과 같은 구성'이면 이번 웨이브 적 목록에서, 아니면 고른 병과·기종에서 (이것만 / 섞어서)
+function allyPicker(pool){
+  if(S.allyCls==='auto'||!S.allyCls)return ()=>pool.length?pick(pool):'tank';
+  let cls=S.allyCls==='mine'?(G.player&&G.player.mage?'mage':G.player?G.player.cls:'tank'):S.allyCls;
+  if(TP.noSea&&(cls==='ship'||cls==='carrier'))cls='tank';if(TP.noLand&&(cls==='tank'||cls==='infantry'||cls==='mage'))cls='ship';
+  let MAIN=cls==='mage'?{emage:1}:MAINW[cls]||{tank:1};const vk=VK[cls];if(S.allyVar&&S.allyVar!=='random'&&vk&&vk[S.allyVar])MAIN={[vk[S.allyVar]]:1};
+  const OTHER=Object.assign({},OTHERW[cls==='mage'?'infantry':cls]||{});delete OTHER.kamikaze;
+  const ok=k=>{const bk=k.split(':')[0];return k==='emage'||(EK[bk]&&!EK[bk].boss&&bk!=='kamikaze');};
+  const wp=W=>{const ks=Object.keys(W).filter(ok);if(!ks.length)return null;let tot=0;for(const k of ks)tot+=W[k];let r=Math.random()*tot;for(const k of ks){r-=W[k];if(r<=0)return k;}return ks[0];};
+  const only=S.allyOnly==='only';
+  return ()=>{let k=!only&&Math.random()<.25?wp(OTHER):null;if(!k)k=wp(MAIN);return k||(pool.length?pick(pool):'tank');};
+}
 const SPDMULS={x05:{name:'×0.5',m:.5},x1:{name:'×1',m:1},x2:{name:'×2',m:2},x3:{name:'×3',m:3},x5:{name:'×5',m:5},x10:{name:'×10',m:10}};
 function spdMul(team){const k=team==='ally'?S.spdAlly:S.spdFoe;return (SPDMULS[k]||SPDMULS.x1).m;}
 // 이동속도 배율: AI가 한 프레임 움직인 거리를 배율만큼 늘림(×1 초과는 벽·물·땅을 확인하며 조금씩 전진)
@@ -3083,13 +3110,14 @@ function startGame(){saveSettings();
   if(G.worldDirty)buildWorld();
   G.player=createPlayer();
   if(G.pvp)pvpPlace(G.player);
-  refillSquad();
+  G.spec=!G.pvp&&S.spectate==='on';
+  if(G.spec)specSetup();else refillSquad();
   G.state='play';G.paused=false;G.score=0;G.kills=0;G.civKills=0;G.civT=2;G.civInit=true;G.headshots=0;G.hsMark=0;G.dmgNums=[];G.wave=0;G.time=0;G.vig=0;G.ghost=1;G.feed=[];G.hits=[];G.falling=G.falling||[];
   G.camYaw=G.player.yaw;G.camPitch=G.player.domain==='air'?0:-.08;G.camOff.set(0,0,0);G.camScale=1;G.zoom=false;
   G.inter=4;G.waveActive=false;
   $('#menu').hidden=true;$('#over').hidden=true;$('#pause').hidden=true;$('#hud').hidden=false;
   $('#touch').hidden=!touchOn();document.body.classList.toggle('touchui',touchOn());{const inf=G.player.cls==='infantry';$('#tJump').hidden=$('#tDash').hidden=$('#tBag').hidden=!inf;}$('#tLoot').hidden=true;$('#tHide').hidden=G.player.cls!=='infantry';$('#tUp').hidden=$('#tDown').hidden=G.player.cls!=='heli';
-  buildHUD();if(G.loadMsg){const m=G.loadMsg;G.loadMsg=null;G.sched.push({t:1.2,fn:()=>pushFeed(m)});}
+  buildHUD();document.body.classList.toggle('spectating',!!G.spec);if(G.spec)G.sched.push({t:.3,fn:specSpawnRep});if(G.loadMsg){const m=G.loadMsg;G.loadMsg=null;G.sched.push({t:1.2,fn:()=>pushFeed(m)});}
   banner('작전 개시',`${G.player.T.name} · ${TERRAINS[S.terrain].name} · ${DIFF.name} · ${G.horde?'인해전술 무한 웨이브':'무한 웨이브'}${G.battle&&G.battle!=='orig'?' · '+BATTLES[G.battle].name:''}`,3);
   tryLock();
 }
@@ -3119,10 +3147,10 @@ function waveComposition(n){
   if(n<3&&cls==='ship')MAIN={'boat:corvette':.55,'boat:destroyer':.45};
   if(S.foeCls!=='random'&&S.foeVar&&S.foeVar!=='random'&&VK[cls]&&VK[cls][S.foeVar]){const kk=VK[cls][S.foeVar];vname=FOEVARS[cls][S.foeVar];MAIN=cls==='carrier'?{[kk]:.35,'boat:destroyer':.65}:{[kk]:1};}
   const OTHER=Object.assign({},OTHERW[cls==='mage'?'infantry':cls==='kamikaze'?G.player.cls:cls],{kamikaze:.1});
-  const share=S.foeCls==='only'||infOnly?1:rand(.8,1);
+  const strict=S.foeOnly==='only'&&S.foeCls!=='mine';const share=S.foeCls==='only'||infOnly||strict?1:rand(.8,1);
   const wpick=W=>{const ks=Object.keys(W);let r=Math.random(),acc=0;for(const k of ks){acc+=W[k];if(r<=acc)return k;}return ks[0];};
   const list=[];
-  if(n%5===0&&cls!=='kamikaze'&&!infOnly&&!(cls==='mage'&&S.foeCls==='only')){const boss=cls==='tank'||cls==='infantry'||cls==='mage'?'heavytank':cls==='jet'||cls==='heli'?'bomber':'bigship';const nb=Math.min(4,1+Math.floor(n/10));for(let i=0;i<nb;i++)list.push(boss);total=Math.max(2,total-4*nb);}
+  if(n%5===0&&cls!=='kamikaze'&&!infOnly&&!strict&&!(cls==='mage'&&S.foeCls==='only')){const boss=cls==='tank'||cls==='infantry'||cls==='mage'?'heavytank':cls==='jet'||cls==='heli'?'bomber':'bigship';const nb=Math.min(4,1+Math.floor(n/10));for(let i=0;i<nb;i++)list.push(boss);total=Math.max(2,total-4*nb);}
   const nMain=Math.round(total*share);let carriers=0;const maxCv=Math.min(3,1+Math.floor(n/4));
   for(let i=0;i<total;i++){let k=i<nMain?wpick(MAIN):wpick(OTHER);if(k.startsWith('ecarrier')){if(carriers>=maxCv)k='boat:destroyer';else carriers++;}list.push(k);}
   for(let i=list.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;const t=list[i];list[i]=list[j];list[j]=t;}
@@ -3138,12 +3166,12 @@ function startWave(n){
   {const m=foeN();if(m>1){const base=list.slice();for(const k of base){const bk=k.split(':')[0];if(EK[bk]&&EK[bk].boss||bk==='ecarrier')continue;for(let c=1;c<m&&list.length<800;c++)list.push(k);}}}
   let allyN=0,extra=0;const gList=[];const pool=list.filter(k=>{const bk=k.split(':')[0];return EK[bk]&&!EK[bk].boss&&bk!=='kamikaze';});
   if(G.battle==='team'||G.battle==='tri'){
-    const have=G.allies.filter(a=>a.alive&&a.wave).length;allyN=Math.max(0,Math.min(26-have,Math.round(list.length*(G.battle==='team'?.7:.5))));
-    for(let i=0;i<allyN;i++){const k=pool.length?pick(pool):'tank';G.sched.push({t:.2+i*.4,fn:()=>spawnEnemy(k,n,null,{team:'ally'})});}
+    const am=allyMul(),cap=Math.min(400,Math.round(26*am));const have=G.allies.filter(a=>a.alive&&a.wave).length;allyN=Math.max(0,Math.min(cap-have,Math.round(list.length*(G.battle==='team'?.7:.5)*am)));
+    const apick=allyPicker(pool);const ag=Math.min(.4,12/Math.max(1,allyN));for(let i=0;i<allyN;i++){const k=apick();G.sched.push({t:.2+i*ag,fn:()=>spawnEnemy(k,n,null,{team:'ally'})});}
     // 대등 모드: 내 팀(나 + 살아 있는 아군 + 새 아군)만큼 적도 나옴 · 3팀 혼전은 적 세력마다 그만큼
     if(S.balance==='on'){const mine=1+have+allyN,want=Math.min(70,G.battle==='tri'?mine*2:mine);while(list.length<want&&pool.length){list.push(pick(pool));extra++;}}
     // 게릴라: 내 팀보다 정해진 배수만큼 많이 · 추가분은 가까운 사방에서 매복하듯 나타남
-    if(S.balance==='guer'){const gr=(GRATIOS[S.gRatio]||GRATIOS.g2).r,mine=1+have+allyN,want=Math.min(130,Math.ceil(mine*gr*(G.battle==='tri'?2:1)));const landOK=!TP.noLand;
+    if(S.balance==='guer'){const gr=(GRATIOS[S.gRatio]||GRATIOS.g2).r,mine=1+have+allyN,want=Math.min(130,Math.ceil(mine*gr*(G.battle==='tri'?2:1)));const landOK=!TP.noLand&&!(S.foeOnly==='only'&&S.foeCls!=='mine'&&S.foeCls!=='infantry'&&S.foeCls!=='infonly')&&S.foeCls!=='only';
       while(list.length<want&&pool.length){const k=landOK&&Math.random()<.55?'inf':pick(pool);list.push(k);gList.push(list.length-1);extra++;}}
   }
   if(!G.pvp&&G.player&&G.player.mage&&S.ghost!=='off'){const gn=Math.min(60,Math.round((1+Math.floor(n*.8))*foeN()*(S.ghost==='many'?2.5:1)));for(let i=0;i<gn;i++)G.sched.push({t:10+i*2.5,fn:()=>ghostSpawn(n)});}
@@ -3194,7 +3222,7 @@ function spawnEnemy(kindStr,n,at,opts){
     case 'aa':b=makeSite(C_(0x5d5a48),'aa');break;
     case 'kamikaze':b=makeProp(C_(0x58603f));break;
   }
-  const hpm=ally?(1+(n-1)*.05):DIFF.hp*(1+(n-1)*.07)*(+S.hpFoe||1);
+  const hpm=ally?(1+(n-1)*.05)*(+S.hpAlly||1):DIFF.hp*(1+(n-1)*.07)*(+S.hpFoe||1);
   if(!b.civ&&!K.soldier){optimizeDeep(b.g,b,['links','wheels']);b.links=null;b.wheels=null;}
   const e={kind,K,soldier:!!K.soldier,rpg:!!b.rpg,team:ally?'ally':'enemy',wave:ally,domain:dom,alive:true,hp:K.hp*hpm,maxHp:K.hp*hpm,pos,yaw:Math.atan2(pp.x-pos.x,pp.z-pos.z),speed:K.speed,
     model:b.g,parts:b,cd:{gun:rand(1.5,3.5),msl:rand(5,10),mg:0},burst:0,side:Math.random()<.5?1:-1,state:'attack',st:0,tgt:null,retgt:0,name:K.name,boss:!!K.boss};
@@ -3208,7 +3236,7 @@ function spawnEnemy(kindStr,n,at,opts){
 }
 function chooseTarget(u){
   if(u.team==='enemy'){
-    const p=G.player;const disg=p&&p.form&&p.form!=='rock'&&!(p.revealT>0);let best=p&&p.alive&&!disg&&!(p.hidden&&u.pos.distanceTo(p.pos)>45)?p:null,bd=best?best.pos.distanceTo(u.pos):1e9;
+    const p=G.player;const disg=p&&p.form&&p.form!=='rock'&&!(p.revealT>0);let best=p&&p.alive&&!p.spec&&!disg&&!(p.hidden&&u.pos.distanceTo(p.pos)>45)?p:null,bd=best?best.pos.distanceTo(u.pos):1e9;
     for(const a of G.allies){if(!a.alive)continue;const d=a.pos.distanceTo(u.pos);if(d<bd*.6&&(u.domain==='air'||a.domain!=='air'||d<900)){best=a;bd=d;}}
     if(u.fac)for(const o of G.enemies){if(!o.alive||!o.fac||o.fac===u.fac||o.remote)continue;const d=o.pos.distanceTo(u.pos);if(d<bd*.8&&(u.domain==='air'||o.domain!=='air'||d<900)){best=o;bd=d;}}
     return best;
@@ -3495,7 +3523,7 @@ function cbFxTick(dt){
 function cbLob(e,from,to,dmg,blast,T){const g=12;const v=new V3((to.x-from.x)/T,(to.y-from.y)/T+.5*g*T,(to.z-from.z)/T);G.curShooter=e;spawnShell('enemy',from,v,dmg,blast,g,1.6);G.curShooter=e;}
 function cbAI(e,dt){
   const D=CBDEF[e.cb],p=G.player,P=e.parts;e.prev.copy(e.pos);
-  const tgt=p&&p.alive?p:(G.allies.find(a=>a.alive)||null);if(!tgt){cbPose(e,dt);return;}
+  let tgt=p&&p.alive&&!p.spec?p:null;if(!tgt){let bd=1e9;for(const a of G.allies)if(a.alive){const d=a.pos.distanceTo(e.pos);if(d<bd){bd=d;tgt=a;}}}if(!tgt){cbPose(e,dt);return;}
   const dx=tgt.pos.x-e.pos.x,dz=tgt.pos.z-e.pos.z,dist=Math.hypot(dx,dz)||1,face=Math.atan2(dx,dz);
   const gh=()=>Math.max(height(e.pos.x,e.pos.z),0)+(D.fly?16:0);
   const turn=r=>{e.yaw+=clamp(angDiff(e.yaw,face),-r*dt,r*dt);};
@@ -3838,7 +3866,7 @@ function mageTick(dt){
   if(p&&p.mage&&p.wi!==G.spWi){G.spWi=p.wi;const we=document.getElementById('weapons');if(we){const n=p.w.length;[...we.children].forEach((el,i)=>{let d=((i-p.wi)%n+n)%n;if(d>n/2)d-=n;el.style.order=d;el.classList.toggle('far',Math.abs(d)>(innerWidth>=1300?2:1));el.classList.toggle('on',i===p.wi);});}}
   for(let i=WZ.length-1;i>=0;i--){const w=WZ[i];w.t-=dt;w.m.material.opacity=Math.min(.7,w.t*.2);w.m.rotation.z+=dt*.6;if(w.t<=0){scene.remove(w.m);w.m.geometry.dispose();WZ.splice(i,1);}}
   if(G.chant){G.chant.t-=dt;if(G.chant.t<=0)G.chant=null;}
-  if(!p)return;
+  if(!p||p.spec)return;
   if(p.shieldT>0){p.shieldT-=dt;if(p.shieldM){p.shieldM.position.copy(p.pos).add(_e.set(0,1,0));p.shieldM.material.opacity=.15+.1*Math.sin(G.time*8);}if(p.shieldT<=0||p.shieldHP<=0){p.shieldT=0;p.shieldHP=0;if(p.shieldM)p.shieldM.visible=false;}}
   if(p.muteT>0)p.muteT-=dt;
   if(p.wandLight){if(p.lightOn&&p.alive){p.wandLight.position.copy(p.pos).add(_e.set(Math.sin(G.camYaw)*1.5,1.8,Math.cos(G.camYaw)*1.5));if(Math.random()<dt*10)fx(true,p.wandLight.position,null,.6,0,.2,0xfff6c0,1);}else p.wandLight.intensity=p.lightOn?2.2:0;}
@@ -4047,11 +4075,11 @@ function spawnSquad(i){
   const col=(PAINTS[S.paint]||PAINTS.std).col;
   const b=makeSoldier(col==null?DEFCOL.infantry:col,sn?'sniper':(p.T.id==='lmg'&&i===0?'lmg':'rifle'));
   const sp=slotPos(i,new V3());if(!okInf(sp.x,sp.z))sp.copy(p.pos);sp.y=height(sp.x,sp.z);
-  const u={team:'ally',domain:'land',soldier:true,sniper:sn,alive:true,hp:80,maxHp:80,pos:sp,yaw:p.yaw,model:b.g,parts:b,cd:{gun:rand(.3,1.2)},burst:0,slot:i,tgt:null,retgt:0,side:Math.random()<.5?1:-1,speed:p.T.speed*1.25,name:'아군 분대원'};
+  const hA=80*(+S.hpAlly||1);const u={team:'ally',domain:'land',soldier:true,sniper:sn,alive:true,hp:hA,maxHp:hA,pos:sp,yaw:p.yaw,model:b.g,parts:b,cd:{gun:rand(.3,1.2)},burst:0,slot:i,tgt:null,retgt:0,side:Math.random()<.5?1:-1,speed:p.T.speed*1.25,name:'아군 분대원'};
   u.model.position.copy(sp);scene.add(u.model);computeBox(u);G.allies.push(u);
 }
 function refillSquad(max){
-  const p=G.player;if(!p||p.cls!=='infantry'||G.pvp)return 0;
+  const p=G.player;if(!p||p.cls!=='infantry'||G.pvp||G.spec)return 0;
   const used=new Set(G.allies.filter(a=>a.soldier&&a.alive).map(a=>a.slot));let n=0;
   for(let i=0;i<p.T.squad&&n<(max||99);i++)if(!used.has(i)){spawnSquad(i);n++;}
   return n;
@@ -4087,7 +4115,7 @@ function squadAI(u,dt){
 // ---------- allies ----------
 function spawnAlly(role,from){
   const b=makeJet(role==='bomber'?0x6f7d8a:0x9aa6b0,role==='bomber'?'a10':'f15',role==='bomber'?1.2:.9);
-  const u={team:'ally',domain:'air',alive:true,hp:role==='bomber'?260:170,maxHp:role==='bomber'?260:170,pos:from.clone(),model:b.g,parts:b,cd:{gun:0,msl:rand(1,3)},burst:0,state:'attack',st:0,tgt:null,retgt:0,
+  const hA=(role==='bomber'?260:170)*(+S.hpAlly||1);const u={team:'ally',domain:'air',alive:true,hp:hA,maxHp:hA,pos:from.clone(),model:b.g,parts:b,cd:{gun:0,msl:rand(1,3)},burst:0,state:'attack',st:0,tgt:null,retgt:0,
     dir:new V3(Math.sin(G.player.yaw),.25,Math.cos(G.player.yaw)).normalize(),bank:0,turn:role==='bomber'?.6:1.1,speed:role==='bomber'?140:200,role:role==='bomber'?'bomber':'fighter',bombs:6,life:role==='bomber'?45:50,name:role==='bomber'?'아군 폭격기':'아군 전투기'};
   scene.add(u.model);computeBox(u);u.model.position.copy(u.pos);
   G.allies.push(u);
@@ -4145,7 +4173,7 @@ function segHitsUnit(a,b,u){
   return true;
 }
 function targetsFor(team){const l=targetsFor0(team);if(team!=='remote'&&team!=='civ'&&G.civAlive&&G.civAlive.length)return l.concat(G.civAlive);return l;}
-function targetsFor0(team){if(team==='remote')return G.player&&G.player.alive?[G.player]:[];if(team==='enemy'){const l=G.allies.slice();if(G.player&&G.player.alive)l.push(G.player);return l;}return G.enemies;}
+function targetsFor0(team){if(team==='remote')return G.player&&G.player.alive?[G.player]:[];if(team==='enemy'){const l=G.allies.slice();if(G.player&&G.player.alive&&!G.player.spec)l.push(G.player);return l;}return G.enemies;}
 function steerMissile(p,dt){
   const pl=G.player;
   if(p.team==='enemy'&&p.target===pl&&pl&&!p.paintChk){p.paintChk=true;if(pl.paintMod&&Math.random()<pl.paintMod.evade){p.target=null;p.aimPt=pl.c.clone().add(rv(60));}}
@@ -4276,7 +4304,8 @@ function blastDamage(pos,radius,dmg,team,exclude,fac){
   for(const u of L){if(!u.alive||u===exclude)continue;const d=Math.max(0,pos.distanceTo(u.c)-u.r*.5);if(d<radius){const wf=MB.list.length&&mbSegHit(pos,u.c)>=0?.2:1;damage(u,dmg*(1-d/radius)*wf,{team,fromPlayer:team==='player',pos});}}
 }
 function damage(u,amt,src){
-  if(!u.alive)return;
+  if(!u.alive)return;if(u.spec)return;
+  if(src&&!G.pvp){if(src.team==='enemy')amt*=(+S.dmgFoe||1);else if(src.team==='ally')amt*=(+S.dmgAlly||1);}
   if(u===G.player){if(u.shieldHP>0){const a=Math.min(u.shieldHP,amt);u.shieldHP-=a;amt-=a;if(u.shieldM)fx(true,u.pos.clone().setY(u.pos.y+1.2),null,1.2,2,.15,0x80d0ff,.8);if(amt<=0)return;}
     if(u.sp&&u.sp.rock)amt*=.2;if(u.T&&u.T.ghost&&src&&src.kind==='bullet')amt*=.6;}
   if(u.ghost&&src&&src.kind==='bullet')amt*=.5;
@@ -4602,7 +4631,7 @@ function fireWeapon0(){
   }
   if(p.cls==='infantry'&&!(p.crouch&&S.hideFire==='quiet'))p.revealT=w.sup?.5:D.dmg>100?2:3;
 }
-function useSkill(i){
+function useSkill(i){if(G.spec)return;
   const p=G.player;if(!p||!p.alive||G.state!=='play')return;const s=p.sk[i];if(!s)return;p.si=i;if(s.cd>0)return;
   if(G.pvp&&(s.id==='fighters'||s.id==='bombers')){pushFeed('온라인 대전에서는 쓸 수 없는 스킬이에요');return;}
   const T=p.T,D=s.def;
@@ -4770,6 +4799,7 @@ function drawOverlay(dt){
   {const bs=G.enemies.filter(e=>e.cboss&&e.alive);if(bs.length){c.save();let y=100;for(const b of bs.slice(0,3)){const bw=Math.min(520,W*.6),x=cx-bw/2,f=clamp(b.hp/b.maxHp,0,1);
       c.fillStyle='rgba(15,12,10,.75)';c.fillRect(x-4,y-18,bw+8,34);c.fillStyle='#3a1a14';c.fillRect(x,y,bw,10);c.fillStyle=f>.4?'#ff7a3a':'#ff3a3a';c.fillRect(x,y,bw*f,10);
       c.textAlign='left';c.font='bold 13px "IBM Plex Sans KR", sans-serif';c.fillStyle='#ffd27a';c.fillText('BOSS · '+b.name,x,y-5);c.textAlign='right';c.fillStyle='#f3efe2';c.fillText(`${Math.ceil(b.hp).toLocaleString('ko-KR')} / ${Math.round(b.maxHp).toLocaleString('ko-KR')}`,x+bw,y-5);y+=40;}c.restore();}}
+  if(G.spec&&G.state==='play')specOverlay(c,cx,W,H);
   if(G.chant&&G.state==='play'){c.save();c.textAlign='center';c.font='bold 26px "IBM Plex Sans KR", sans-serif';c.globalAlpha=clamp(G.chant.t*2,0,1);c.lineWidth=5;c.strokeStyle='rgba(0,0,0,.6)';const tt=G.chant.text+'!';c.strokeText(tt,cx,H*.3);c.fillStyle='#'+new THREE.Color(G.chant.col).lerp(new THREE.Color(0xffffff),.35).getHexString();c.fillText(tt,cx,H*.3);c.restore();}
   if(G.pvp&&G.state==='dead'&&G.deadT>0){c.save();c.textAlign='center';c.font='bold 30px "IBM Plex Sans KR", sans-serif';c.lineWidth=5;c.strokeStyle='rgba(0,0,0,.6)';const t=`부활까지 ${Math.ceil(G.deadT)}초`;c.strokeText(t,cx,cy+60);c.fillStyle='#ffd27a';c.fillText(t,cx,cy+60);c.restore();}
   if(G.lootNear&&!touchOn()){c.save();c.textAlign='center';c.fillStyle='rgba(20,22,18,.7)';c.fillRect(cx-120,cy+86,240,26);c.fillStyle='rgba(255,214,120,.98)';c.font='bold 14px "IBM Plex Sans KR", sans-serif';c.fillText('[X] '+G.lootNear.label,cx,cy+104);c.restore();}
@@ -5181,18 +5211,19 @@ function frame(now){
   if(G.paused){renderer.render(scene,camera);vmRender();return;}
   G.time+=dt;
   const p=G.player;
-  if(G.state==='play'){
+  if(G.state==='play'&&G.spec){specTick(dt);}
+  else if(G.state==='play'){
     {const pl=G.player,mP=G.pvp?1:spdMul('ally');const bx=pl.pos.x,by=pl.pos.y,bz=pl.pos.z;updatePlayer(dt);if(mP!==1&&G.player===pl&&pl.alive)scaleMove(pl,bx,by,bz,mP);if(pl.stunT>0){pl.stunT-=dt;pl.pos.x=bx;pl.pos.z=bz;if(Math.random()<dt*8)fx(true,_e.copy(pl.pos).add(_f.set(Math.sin(G.time*6)*.6,2.1,Math.cos(G.time*6)*.6)),null,.5,0,.3,0xffe060,1);}else if(pl.slowT>0){pl.slowT-=dt;scaleMove(pl,bx,by,bz,.4);}
     if(pl.form==='rock'){pl.pos.x=bx;pl.pos.z=bz;}else if(pl.form==='sheep'&&pl.alive)scaleMove(pl,bx,by,bz,1.4);if(WZ.length)waterBlock(pl,bx,bz);}
     updateCamera(dt);castAim();updateLock(dt);updateTurrets(dt);
     if(fireHeld||tc.fire)fireWeapon();
   }else if(G.state==='dead'){
-    G.deadT-=dt;G.camYaw+=dt*.25;updateCamera(dt);if(G.deadT<=0){if(G.pvp)pvpRespawn();else if($('#over').hidden)showOver();}
+    G.deadT-=dt;G.camYaw+=dt*.25;if(G.spec)specCam(dt);else updateCamera(dt);if(G.deadT<=0){if(G.pvp)pvpRespawn();else if($('#over').hidden)showOver();}
   }
   {const mF=G.pvp?1:spdMul('enemy');for(const e of G.enemies)if(e.alive&&!e.remote){G.curShooter=e;const bx=e.pos.x,by=e.pos.y,bz=e.pos.z;if(!(e.sp&&(spStatusTick(e,dt)||spConfTick(e,dt))))updateEnemy(e,dt);if(mF!==1&&e.alive)scaleMove(e,bx,by,bz,mF);if(e.sp&&e.sp.slow>0&&e.alive)scaleMove(e,bx,by,bz,.35);if(WZ.length)waterBlock(e,bx,bz);}G.curShooter=null;}
   if(NET.on)netTick(dt);
   mouseEdge(dt);
-  if(G.state==='play'){lootTick();dropTick(dt);}
+  if(G.state==='play'&&!G.spec){lootTick();dropTick(dt);}else if(G.state==='play')dropTick(dt);
   {const tl=$('#tLoot'),show=!!(G.lootNear&&touchOn()&&G.state==='play');if(tl.hidden===show){tl.hidden=!show;}if(show&&tl.dataset.l!==G.lootNear.label){tl.dataset.l=G.lootNear.label;tl.textContent='📦 '+G.lootNear.label;}}
   if(G.state==='play'&&!G.paused&&S.hideTrack==='on'&&!G.pvp&&G.player&&G.player.alive&&G.player.hidden){G.trackT=(G.trackT==null?8:G.trackT)-dt;
     if(G.trackT<=0){G.trackT=rand(7,11);const p=G.player,inB=p.inBld,r=inB?0:rand(4,14),a=Math.random()*TAU;G.intel={pos:new V3(p.pos.x+Math.sin(a)*r,p.pos.y,p.pos.z+Math.cos(a)*r),t:G.time,tracked:true};}}else G.trackT=null;
@@ -5216,9 +5247,56 @@ function frame(now){
   updateHUD(dt);drawOverlay(dt);if(((G.time*30)|0)%2===0)drawRadar();
 }
 
+// ================= 관전 모드 =================
+// 나는 전투에서 빠지고(보이지 않고 공격받지 않음) 카메라만 남음 · 대신 내 병과의 AI 아군 1명이 싸움
+function specSetup(){const p=G.player;p.spec=true;p.invul=1e9;p.model.visible=false;G.specMode='follow';G.specTgt=null;G.specRep=false;G.specEndT=0;G.specPos=p.pos.clone().add(new V3(0,40,0));}
+function specRepKind(){const p=G.player,id=p.T&&p.T.id;if(p.mage)return 'emage';
+  const pickV=(c,d)=>VK[c]&&VK[c][id]?VK[c][id]:d;
+  switch(p.cls){case 'ship':return pickV('ship','boat:destroyer');case 'carrier':return 'boat:battleship';case 'tank':return pickV('tank','tank:mbt');case 'infantry':return pickV('infantry','inf:rifle');case 'heli':return pickV('heli','heli:attack');case 'jet':return pickV('jet','jet:f16');}return 'tank';}
+function specSpawnRep(){if(!G.spec||G.state!=='play')return;const e=spawnEnemy(specRepKind(),1,null,{team:'ally'});
+  if(!e){G.sched.push({t:1,fn:specSpawnRep});return;}
+  e.hp=e.maxHp=e.maxHp*4;e.name='아군 (나 대신) · '+G.player.T.name;e.rep=true;e.boss=false;G.specRep=true;G.specTgt=e;G.specMode='follow';G.camOff.set(0,0,0);
+  pushFeed('관전 모드 · 내 대신 AI 아군이 싸워요 (클릭·Tab으로 다른 유닛 보기)');}
+function specList(){const L=[];for(const a of G.allies)if(a.alive&&a.rep)L.push(a);for(const a of G.allies)if(a.alive&&!a.rep&&!a.leave)L.push(a);for(const e of G.enemies)if(e.alive&&!e.remote)L.push(e);return L;}
+function specNext(d){const L=specList();if(!L.length){G.specMode='free';return;}let i=L.indexOf(G.specTgt);i=i<0?0:(i+d+L.length)%L.length;G.specTgt=L[i];G.specMode='follow';G.camOff.set(0,0,0);}
+function specKey(e){
+  if(e.code==='Tab'||e.code==='KeyE'){e.preventDefault&&e.preventDefault();specNext(e.shiftKey?-1:1);}
+  else if(e.code==='KeyQ')specNext(-1);
+  else if(e.code==='KeyF'){if(G.specMode==='free'){specNext(0);}else{G.specMode='free';pushFeed('자유 시점 · WASD 이동 · Space 위 · C 아래 · Shift 빠르게');}}
+  else if(e.code==='Digit1'){const r=G.allies.find(a=>a.alive&&a.rep);if(r){G.specTgt=r;G.specMode='follow';}}
+  else if(e.code==='KeyL'&&!e.repeat)setMouseLock(S.mouseLock!=='on');
+}
+function specTick(dt){const p=G.player;
+  if(G.specMode==='follow'&&!(G.specTgt&&G.specTgt.alive)){const L=specList();G.specTgt=L[0]||null;if(!G.specTgt)G.specMode='free';}
+  const ax=axes(),up=(keys.Space?1:0)-(keys.KeyC?1:0);
+  if(G.specMode==='follow'&&(ax.x||ax.y||up)){G.specMode='free';G.specPos.copy(camera.position);}
+  if(G.specMode==='free'){const sp=(keys.ShiftLeft||keys.ShiftRight?240:80)*dt;const fw=aimDir(_a),rt=_b.set(-Math.cos(G.camYaw),0,Math.sin(G.camYaw));
+    G.specPos.addScaledVector(fw,ax.y*sp).addScaledVector(rt,ax.x*sp);G.specPos.y+=up*sp;
+    G.specPos.x=clamp(G.specPos.x,-HALF,HALF);G.specPos.z=clamp(G.specPos.z,-HALF,HALF);const gh=Math.max(height(G.specPos.x,G.specPos.z),0)+2;if(G.specPos.y<gh)G.specPos.y=gh;if(G.specPos.y>2500)G.specPos.y=2500;}
+  specCam(dt);
+  // 나(보이지 않음)의 위치 = 보고 있는 곳 → 적 등장 위치·레이더 기준
+  const f=G.specMode==='follow'&&G.specTgt?G.specTgt.pos:G.specPos;p.prev.copy(p.pos);p.pos.set(f.x,Math.max(height(f.x,f.z),0),f.z);if(p.model)p.model.visible=false;
+  // 아군이 모두 쓰러지면 관전 종료
+  if(G.specRep&&!G.allies.some(a=>a.alive&&!a.leave)){G.specEndT+=dt;if(G.specEndT>2.5){G.state='dead';G.deadT=2.5;banner('아군 전멸','관전을 마칩니다',3);}}else G.specEndT=0;
+}
+function specCam(dt){const aim=aimDir(_a);const u=G.specTgt;
+  if(G.specMode==='follow'&&u&&u.alive){const piv=_b.copy(u.c||u.pos);const dist=(u.soldier?7:Math.max(16,(u.r||5)*3.2))*G.camScale*(G.zoom?.55:1);
+    const off=_c.copy(aim).multiplyScalar(-dist);off.y+=dist*.3;G.camOff.lerp(off,1-Math.exp(-dt*10));camera.position.copy(piv).add(G.camOff);
+    const gh=Math.max(height(camera.position.x,camera.position.z),waveAt(camera.position.x,camera.position.z)+.5,0)+1.5;if(camera.position.y<gh)camera.position.y=gh;
+    camera.lookAt(_d.copy(piv).addScaledVector(aim,dist*1.2));G.specPos.copy(camera.position);}
+  else{camera.position.copy(G.specPos);camera.lookAt(_d.copy(G.specPos).add(aim));}
+  camera.fov=lerp(camera.fov,G.zoom?35:65,1-Math.exp(-dt*8));camera.updateProjectionMatrix();camera.updateMatrixWorld();}
+function specOverlay(c,cx,W,H){const u=G.specTgt,fol=G.specMode==='follow'&&u&&u.alive;
+  const na=G.allies.filter(a=>a.alive&&!a.leave).length,ne=G.enemies.filter(e=>e.alive&&!e.remote).length;
+  c.save();c.textAlign='center';c.font='bold 18px "IBM Plex Sans KR", sans-serif';c.lineWidth=4;c.strokeStyle='rgba(0,0,0,.65)';
+  const t1=fol?`관전 중 · ${u.team==='ally'?'🔵':'🔴'} ${u.name} · 체력 ${Math.max(0,Math.round(u.hp/u.maxHp*100))}%`:'관전 중 · 자유 시점';
+  c.strokeText(t1,cx,92);c.fillStyle=fol&&u.team!=='ally'?'#ffb0a0':'#cfe6ff';c.fillText(t1,cx,92);
+  c.font='14px "IBM Plex Sans KR", sans-serif';const t2=`아군 ${na} · 적 ${ne}`;c.strokeText(t2,cx,114);c.fillStyle='#e8eadf';c.fillText(t2,cx,114);
+  const t3='클릭·Tab 다음 유닛 · 우클릭·Q 이전 · F 자유 시점 · 1 대신 싸우는 아군 · 자유 시점: WASD 이동 · Space 위 · C 아래 · Shift 빠르게';
+  c.font='13px "IBM Plex Sans KR", sans-serif';c.strokeText(t3,cx,H-24);c.fillStyle='rgba(232,234,223,.85)';c.fillText(t3,cx,H-24);c.restore();}
 function showOver(){
-  const p=G.player;saveCarry();setBest(p.cls,G.score,G.wave);
-  $('#oTitle').textContent=G.wave>=10?'영웅적인 최후':'격파됨';
+  const p=G.player;saveCarry();if(!G.spec)setBest(p.cls,G.score,G.wave);
+  $('#oTitle').textContent=G.spec?'아군 전멸 · 관전 종료':G.wave>=10?'영웅적인 최후':'격파됨';
   $('#oSub').textContent=`${p.T.name}(으)로 ${TERRAINS[S.terrain].name}에서 ${G.wave}번째 웨이브까지 버텼습니다.`+(G.headshots?` 헤드샷 ${G.headshots}회.`:'');
   $('#oWave').textContent=G.wave;$('#oKills').textContent=G.kills;$('#oScore').textContent=G.score.toLocaleString('ko-KR');$('#oCiv').textContent=G.civKills||0;
   $('#over').hidden=false;
@@ -5316,6 +5394,7 @@ function onKeyDown(e){
   if(G.state!=='play')return;
   if(e.code==='Escape'||e.code==='KeyP'){setPause(!G.paused);return;}
   if(G.paused)return;
+  if(G.spec){specKey(e);return;}
   if(/^Digit[1-9]$/.test(e.code))selWeapon(+e.code.slice(5)-1);
   if(e.code==='KeyX'&&G.lootNear){lootUse();return;}
   if(e.code==='KeyH'&&!e.repeat){S.view=S.view==='first'?'third':'first';saveSettings();pushFeed(S.view==='first'?`1인칭 시점 · ${kk('KeyH')}키로 전환`:`3인칭 시점 · ${kk('KeyH')}키로 전환`);return;}
@@ -5342,7 +5421,7 @@ addEventListener('keydown',ev=>{
 });
 addEventListener('keyup',ev=>{const c=mapKey(ev.code);if(c!==null)keys[c]=false;keys[ev.code]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;fireHeld=false;});
-glc.addEventListener('mousedown',e=>{if(G.state!=='play')return;if(G.paused){setPause(false);return;}if(document.pointerLockElement!==glc)tryLock(true);if(e.button===0)fireHeld=true;if(e.button===2)G.zoom=true;});
+glc.addEventListener('mousedown',e=>{if(G.state!=='play')return;if(G.paused){setPause(false);return;}if(document.pointerLockElement!==glc)tryLock(true);if(G.spec){if(e.button===0)specNext(1);if(e.button===2)specNext(-1);return;}if(e.button===0)fireHeld=true;if(e.button===2)G.zoom=true;});
 addEventListener('mouseup',e=>{if(e.button===0)fireHeld=false;if(e.button===2)G.zoom=false;});
 glc.addEventListener('contextmenu',e=>e.preventDefault());
 // 화면 어디를 눌러도(HUD 포함) 게임 중이면 마우스를 다시 화면 안에 고정
@@ -5474,6 +5553,15 @@ function renderMenu(){
   if(!DROPS[S.drop])S.drop='some';seg($('#optDrop'),DROPS,'drop',()=>saveSettings());if(!CIVS[S.civ])S.civ='off';seg($('#optCiv'),CIVS,'civ',()=>saveSettings());kmClean();kbLabels();
   if(!VIEWS[S.view])S.view='third';seg($('#optView'),VIEWS,'view',()=>saveSettings());
   if(!HPMULS[S.hpFoe])S.hpFoe='1';seg($('#optHpFoe'),HPMULS,'hpFoe',()=>saveSettings());
+  for(const k of ['dmgFoe','dmgAlly','hpAlly'])if(!HPMULS[S[k]])S[k]='1';
+  seg($('#optDmgFoe'),HPMULS,'dmgFoe');seg($('#optDmgAlly'),HPMULS,'dmgAlly');seg($('#optHpAlly'),HPMULS,'hpAlly');
+  if(!FOENS[S.allyN])S.allyN='n1';seg($('#optAllyN'),FOENS,'allyN');$('#rowAllyN').hidden=S.mode==='pvp';
+  if(!SPECOPTS[S.spectate])S.spectate='off';seg($('#optSpec'),SPECOPTS,'spectate');$('#rowSpec').hidden=S.mode==='pvp';
+  if(!ONLYOPTS[S.foeOnly])S.foeOnly='mix';seg($('#optFoeOnly'),ONLYOPTS,'foeOnly');$('#rowFoeOnly').hidden=S.mode==='horde'||S.foeCls==='only'||S.foeCls==='infonly';
+  if(!ALLYCLS[S.allyCls])S.allyCls='auto';seg($('#optAlly'),ALLYCLS,'allyCls',()=>{S.allyVar='random';renderMenu();});
+  {const ac=S.allyCls==='mine'?S.cls:S.allyCls;const vs=FOEVARS[ac];$('#rowAllyVar').hidden=!vs||S.allyCls==='auto';$('#rowAllyOnly').hidden=S.allyCls==='auto';
+   if(vs){if(S.allyVar!=='random'&&!vs[S.allyVar])S.allyVar='random';const opts={random:{name:'랜덤'}};for(const k in vs)opts[k]={name:vs[k]};seg($('#optAllyVar'),opts,'allyVar');}
+   if(!ONLYOPTS[S.allyOnly])S.allyOnly='mix';seg($('#optAllyOnly'),ONLYOPTS,'allyOnly');}
   if(!HPMULS[S.hpMe])S.hpMe='1';seg($('#optHpMe'),HPMULS,'hpMe',()=>saveSettings());
   if(!MOUSELOCKS[S.mouseLock])S.mouseLock='on';seg($('#optMouse'),MOUSELOCKS,'mouseLock',()=>saveSettings());
   if(!MODES[S.mode])S.mode='wave';
