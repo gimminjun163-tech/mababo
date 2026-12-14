@@ -3766,6 +3766,7 @@ const SPELLS={
   heal:{name:'"치료해라동mu"',sub:'체력 조금 회복 (15%)',cd:8,col:0x70ff90,self:true},
   kill:{name:'"디져수"',sub:'맞은 상대를 바로 쓰러뜨림 (보스는 체력 30%)',cd:5,col:0x40ff60,dark:true},
   charm:{name:'"나를따라라"',sub:'맞은 상대가 내 편이 됨 (보스·유렁 제외)',cd:7,col:0xffd060,dark:true},
+  osi:{name:'"오시크루"',sub:'맞은 상대가 8초 동안 계속 피해를 받음 (총 약 400)',cd:3,col:0x8a1030,dmg:0},
   blink:{name:'"순간이동!"',sub:'조준한 곳으로 순간이동 (최대 70m)',cd:3.5,col:0xb070ff,self:true},
 };
 for(const k in SPELLS){const S_=SPELLS[k];WEAPONS['sp_'+k]={name:S_.name,sub:S_.sub,kind:'spell',spell:k,cd:S_.cd,ammo:Infinity,dmg:S_.dmg||0,range:400,speed:130};}
@@ -3784,7 +3785,7 @@ CLASSES.mage={name:'마법사',desc:'지팡이로 주문을 외워 싸우는 마
   types:[
     {id:'wizard',name:'마법사',spec:'주문 19가지 · 스킬: "디져수" · "나를따라라" · "나와르아으아츈몬"',hp:230,speed:5.6,turn:1,scale:.35,squad:0,mage:true,weapons:ALLSP,bars:[3,4,4]},
     {id:'archmage',name:'대마법사',spec:'주문 재사용 30% 빠름 · 체력 높음 · 느림',hp:320,speed:4.8,turn:1,scale:.35,squad:0,mage:true,cast:.7,weapons:ALLSP,skillCd:.8,bars:[4,3,5]},
-    {id:'darkmage',name:'어둠의 마법사',spec:'무기: "디져수" · "나를따라라" · "몽보킥" · "월수금월수" · "체육체육" · 스킬: 회복 · 강화 방어벽 · 순간이동',hp:260,speed:5.4,turn:1,scale:.35,squad:0,mage:true,weapons:['sp_kill','sp_charm','sp_blades','sp_fire','sp_blast'],skills:['m_heal','m_shield','m_blink'],bars:[5,3,4]},
+    {id:'darkmage',name:'어둠의 마법사',spec:'무기: "디져수" · "나를따라라" · "몽보킥" · "오시크루" · "월수금월수" · "체육체육" · 스킬: 회복 · 강화 방어벽 · 순간이동',hp:260,speed:5.4,turn:1,scale:.35,squad:0,mage:true,weapons:['sp_kill','sp_charm','sp_blades','sp_osi','sp_fire','sp_blast'],skills:['m_heal','m_shield','m_blink'],bars:[5,3,4]},
     {id:'ghostp',name:'유렁',spec:'떠다니는 유령 · 주변 적에게 계속 피해 · 총알 피해 40% 감소 · 일부 주문만',hp:260,speed:7,turn:1,scale:.35,squad:0,mage:true,ghost:true,weapons:['sp_blink','sp_fire','sp_para','sp_slow','sp_mute','sp_stun','sp_hang','sp_heal'],bars:[3,5,3]},
   ]};
 DEFCOL.mage=0x3c2f6a;
@@ -3819,6 +3820,7 @@ function spStatusTick(u,dt){
   const s=u.sp;if(!s)return false;let inc=false;
   for(const k of ['stun','para','hang','morph','conf','slow','disarm','burn','deaf'])if(s[k]>0){s[k]-=dt;if(s[k]<=0){s[k]=0;spEnd(u,k);}}
   if(s.ab&&abStat(u,s,dt))inc=true;
+  if(s.osi>0){s.osi-=dt;s.osiT=(s.osiT||0)-dt;if(s.osiT<=0){s.osiT=.5;damage(u,25*(s.osiP||1),{team:s.osiTeam||'player',fromPlayer:!s.osiTeam,pos:u.c.clone()});fx(false,u.c.clone().add(rv(.5)),_e.set(0,1.2,0),.7,.8,.6,0x8a1030,.7);fx(true,u.c.clone().add(rv(.4)),null,.4,0,.25,0xff3050,1);}}
   if(s.burn>0){s.burnT=(s.burnT||0)-dt;if(s.burnT<=0){s.burnT=.4;damage(u,9,{team:'player',fromPlayer:true,pos:u.c.clone()});fx(true,u.c,_e.set(rand(-1,1),2,rand(-1,1)),1,1,.35,0xff8a20,.9);}}
   if(s.kbT>0){spKbTick(u,dt);return true;}
   if(s.wd!==undefined&&s.disarm===Infinity&&u.soldier&&!(s.stun>0||s.para>0||s.hang>0||s.morph>0)){spRearmTick(u,dt);inc=true;}
@@ -3960,6 +3962,7 @@ function spHit(b,u){const k=b.k,pos=u?u.c.clone():b.pos.clone(),pw=b.pow||1,du=b
     case 'stun':s.stun=4.5*rs;pushFeed(`"이게 팀이야?" · ${u.name} 기절`);break;
     case 'blades':{for(let i=0;i<10;i++)G.sched.push({t:i*.09,fn:()=>{if(!u.alive)return;damage(u,boss?30:22,src);const a=rand(0,TAU);const q=u.c.clone().add(_e.set(Math.cos(a)*.8,rand(-.6,.6),Math.sin(a)*.8));fx(true,q,_f.set(-Math.cos(a)*12,rand(-3,3),-Math.sin(a)*12),.3,2.5,.12,0xffffff,1);sfx('swing',u.pos);}});pushFeed(`"몽보킥" · 보이지 않는 칼이 ${u.name}을(를) 벰`);break;}
     case 'morph':spMorph(u);break;
+    case 'osi':{s.osi=8*du;s.osiP=pw;s.osiT=0;pushFeed(`"오시크루" · ${u.name}이(가) 계속 피해를 받아요`);break;}
     default:if(ABIL[k]&&ABIL[k].hit)ABIL[k].hit(u,{p:G.player,m:wAtkMul(G.player),src:()=>src});break;
     case 'kill':spBeam(G.player,u,0x40ff60);if(boss)damage(u,u.maxHp*.3,src);else kill(u,{fromPlayer:true,team:'player',pos:u.c.clone()});pushFeed(`"디져수" · ${u.name}`);break;
     case 'charm':{if(u.team==='ally'){break;}if(boss||u.ghost||u.civ||u.cboss){pushFeed('이 상대에게는 "나를따라라"가 통하지 않아요');break;}
@@ -4094,7 +4097,7 @@ function emageAI(e,dt){e.prev.copy(e.pos);const s=e.sp;
   e.cd.gun-=dt;if(e.see&&d<160&&e.cd.gun<=0&&!(s&&s.disarm>0)){e.cd.gun=rand(1.8,3.2)*(e.mtype==='archmage'?.65:e.mtype==='darkmage'?1.25:1);emageCast(e,t);}
   infPose(e,dt);if(e.c&&e.inv)syncUnit(e);}
 const EMSP=[['fire',.5],['stun',.08],['para',.06],['slow',.14],['blast',.13],['fight',.09]];
-const EMSP_D=[['kill',.18],['blades',.3],['fire',.22],['blast',.12],['charm',.1],['fight',.08]];
+const EMSP_D=[['kill',.15],['osi',.18],['blades',.22],['fire',.22],['blast',.12],['charm',.1],['fight',.08]];
 function emageCast(e,t){let r=Math.random(),k=e.mtype==='darkmage'?'blades':'fire';for(const [kk,w] of (e.mtype==='darkmage'?EMSP_D:EMSP)){r-=w;if(r<=0){k=kk;break;}}
   const from=e.pos.clone().add(_e.set(Math.sin(e.yaw)*.6,1.6,Math.cos(e.yaw)*.6));const aim=t.c.clone();
   const dir=aim.sub(from).normalize().add(rv(.04)).normalize();
@@ -4107,6 +4110,7 @@ function spHitE(b,u){let k=b.k;const pos=u?u.c.clone():b.pos.clone(),src={team:b
   if(k==='blast'){explode(pos,7);blastDamage(pos,8,110*dm,b.team,null);if(b.team==='enemy')spFFBlast(pos,8,110*dm,'enemy',b.owner);return;}
   if(!u)return;
   if(k==='kill'){const boss=u.cboss||(u.K&&u.K.boss);if(u===p){damage(u,u.maxHp*.3*(b.pow||1)/(+S.dmgFoe||1),src);pushFeed('적 어둠의 마법사의 "디져수" · 큰 피해!');}else if(boss)damage(u,u.maxHp*.3,src);else kill(u,{team:b.team,pos:u.c.clone()});return;}
+  if(k==='osi'){if(u===p){p.osiT2=8;p.osiP2=(b.pow||1);pushFeed('적 어둠의 마법사의 "오시크루" · 8초 동안 계속 피해!');}else{const st=spSt(u);st.osi=8;st.osiP=b.pow||1;st.osiTeam=b.team;}return;}
   if(k==='blades'){for(let i=0;i<8;i++)G.sched.push({t:i*.09,fn:()=>{if(!u.alive)return;damage(u,14*dm,src);const a=rand(0,TAU);fx(true,u.c.clone().add(_e.set(Math.cos(a)*.8,rand(-.6,.6),Math.sin(a)*.8)),_f.set(-Math.cos(a)*12,rand(-3,3),-Math.sin(a)*12),.3,2.5,.12,0xffffff,1);}});return;}
   if(k==='charm'){if(u===p||u.civ||u.cboss||(u.K&&u.K.boss)||u.rep){if(u===p){p.slowT=3;pushFeed('적 어둠의 마법사의 "나를따라라" · 정신이 흐려져 느려졌어요');}return;}
     if(b.team==='ally'){if(u.team==='enemy'&&!u.ghost)charmUnit(u);return;}
@@ -4355,6 +4359,7 @@ function abTick(dt){const p=G.player;
     if(k>=1){scene.remove(m.m);G.abMet.splice(i,1);explode(m.pos.clone(),40);explode(m.pos.clone().add(new V3(20,0,10)),30);G.shake=2;sfx('boom',m.pos,8);
       for(const u of G.enemies.concat(G.allies)){if(!u.alive||u.remote)continue;const d=u.pos.distanceTo(m.pos);if(d<120)damage(u,(NOBOSS(u)?4000:u.maxHp*.4)*(1-d/160),{fromPlayer:true,team:'player',pos:m.pos.clone()});}
       if(p&&p.alive&&p.pos.distanceTo(m.pos)<120&&!G.spec){p.hp=Math.max(1,p.hp-p.maxHp*.4);G.vig=1;pushFeed('나도 휘말렸어요!');}}}
+  if(p&&p.alive&&p.osiT2>0&&!p.spec){p.osiT2-=dt;p.osiK=(p.osiK||0)-dt;if(p.osiK<=0){p.osiK=.5;damage(p,25*(p.osiP2||1)*(DIFF.dmg||1),{team:'enemy',pos:p.pos.clone()});fx(false,p.pos.clone().add(new V3(rand(-.4,.4),1.2,rand(-.4,.4))),_e.set(0,1.2,0),.7,.8,.6,0x8a1030,.7);}}
   if(!p||!p.alive)return;
   if(p.leap){const L=p.leap;L.t+=dt;const k=Math.min(1,L.t/L.T);p.pos.lerpVectors(L.a,L.b,k);p.pos.y+=Math.sin(k*Math.PI)*Math.min(9,2+L.a.distanceTo(L.b)*.25);p.prev.copy(p.pos);p.air=true;p.vy=0;if(Math.random()<.6)fx(true,p.pos.clone().add(new V3(0,1,0)),null,.6,.5,.3,0xffe0a0,.8);
     if(k>=1){p.leap=null;p.pos.copy(L.b);p.air=false;fx(false,p.pos.clone(),null,3,3,.5,0xcfc6aa,.6);try{L.onLand&&L.onLand();}catch(e){}}}
@@ -5499,7 +5504,7 @@ function updatePvpInfo(){
   const el=$('#pvpInfo');if(!el)return;
   if(S.mode==='pvp'&&G.state==='menu'&&!NET.joining)$('#startBtn').textContent=NET.unavail&&isStandalone()?'온라인 대전 페이지 열기':'온라인 대전 입장';
   if(NET.unavail&&isStandalone()){el.textContent='이 HTML 파일에서는 온라인 대전을 할 수 없어요. 아래 버튼을 누르면 온라인 대전용 아티팩트 페이지가 열려요(claude.ai 로그인 필요).';return;}
-  if(NET.unavail){el.textContent='이 화면에서는 온라인 연결을 쓸 수 없어요. claude.ai에 로그인한 상태로, 공유받은 이 아티팩트를 열어야 대전에 참여할 수 있어요.';return;}
+  if(NET.unavail){el.textContent='이 계정은 온라인 대전에 연결할 수 없어요. 공개 링크로 들어온 다른 계정은 대전 연결이 막혀 있어요. 게임 주인이 아티팩트의 공유 메뉴에서 이 계정의 이메일을 초대하면(같은 조직 계정이면 바로) 연결돼요. 초대받은 뒤 claude.ai에 로그인해서 다시 열어 주세요. (혼자 하는 모드는 그대로 할 수 있어요)';return;}
   if(!NET.room){el.textContent='온라인 연결 준비 중…';return;}
   const code=cleanStr(S.pvpCode||'main',20).toLowerCase();let same=0,online=0;
   for(const p of NET.lobby){if(p.sameTab)continue;online++;const l=p.presence&&p.presence.lob;if(l&&l.m===1&&String(l.c||'').toLowerCase()===code)same++;}
@@ -5507,11 +5512,12 @@ function updatePvpInfo(){
 }
 function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
 const ARTIFACT_URL='https://claude.ai/artifact/C9QDAv37h7sULvGHVUr3Lq';
-function isStandalone(){return !window.claude;}
+function isStandalone(){return !window.claude&&!!(window.location&&window.location.protocol==='file:');}
+function notAdmitted(){return NET.unavail&&!isStandalone();}
 async function startPvP(){
   if(!NET.room&&isStandalone()){let w=null;try{w=window.open(ARTIFACT_URL,'_blank','noopener');}catch(e){}if(!w)location.href=ARTIFACT_URL;return;}
   if(NET.joining)return;
-  if(!NET.room){updatePvpInfo();banner(NET.unavail?'온라인 연결 불가':'연결 준비 중',NET.unavail?'로그인한 claude.ai에서 열어 주세요':'잠시 후 다시 눌러 주세요',2.5);return;}
+  if(!NET.room){updatePvpInfo();if(NET.unavail&&window.claude&&!NET.retried){NET.retried=true;NET.unavail=false;initNet();}banner(NET.unavail?'온라인 연결 불가':'연결 준비 중',NET.unavail?'이 계정은 초대받아야 대전에 들어올 수 있어요':'잠시 후 다시 눌러 주세요',3);return;}
   NET.joining=true;const sb=$('#startBtn');sb.disabled=true;sb.textContent='접속 중…';
   try{
     const code=cleanStr(S.pvpCode||'main',20)||'main';NET.code=code;
