@@ -3766,6 +3766,7 @@ const SPELLS={
   heal:{name:'"치료해라동mu"',sub:'체력 조금 회복 (15%)',cd:8,col:0x70ff90,self:true},
   kill:{name:'"디져수"',sub:'맞은 상대를 바로 쓰러뜨림 (보스는 체력 30%)',cd:5,col:0x40ff60,dark:true},
   charm:{name:'"나를따라라"',sub:'맞은 상대가 내 편이 됨 (보스·유렁 제외)',cd:7,col:0xffd060,dark:true},
+  stew:{name:'"스튜와 파이 던지기"',sub:'스튜와 파이를 던져 세게 밀쳐내고 잠깐 기절 (1.8초) · 약간의 피해',cd:2.5,col:0xc08040,dmg:35},
   osi:{name:'"오시크루"',sub:'맞은 상대가 8초 동안 계속 피해를 받음 (총 약 400)',cd:3,col:0x8a1030,dmg:0},
   blink:{name:'"순간이동!"',sub:'조준한 곳으로 순간이동 (최대 70m)',cd:3.5,col:0xb070ff,self:true},
 };
@@ -3917,7 +3918,7 @@ function spConfTick(u,dt){const s=u.sp;if(!(s&&s.conf>0)||spIncap(u))return fals
   if(u.model){if(u.soldier){infPose(u,dt);}else{u.model.position.copy(u.pos);u.model.rotation.y=u.yaw;}}if(u.c&&u.inv)syncUnit(u);return true;}
 // ---- 주문 탄 (빛나는 구슬)
 const SPB=[];
-function spBolt(p,k,from,dir){const S_=SPELLS[k];const core=new THREE.Mesh(new THREE.SphereGeometry(.07,6,4),new THREE.MeshBasicMaterial({color:S_.col}));core.position.copy(from);scene.add(core);
+function spBolt(p,k,from,dir){const S_=SPELLS[k];const core=k==='stew'?stewPie():new THREE.Mesh(new THREE.SphereGeometry(.07,6,4),new THREE.MeshBasicMaterial({color:S_.col}));core.position.copy(from);scene.add(core);
   const WD=p&&p.T&&p.T.ghost?WANDS.oak:wandOf(p);const sp=(k==='fire'?110:140)*((SPSPDOPTS[S.spSpd]||SPSPDOPTS.x1).m)*WD.spd;
   if(k==='boom'){SPB.push({k,pos:from.clone(),prev:from.clone(),vel:dir.clone().multiplyScalar(48),sp:48,life:rand(1.1,1.4),m:core,col:S_.col,tgt:null,up:true});return;}
   let tgt=null;if(S.spHome!=='off'){tgt=G.aimUnit&&G.aimUnit.alive&&G.aimUnit.team!=='ally'&&!G.aimUnit.isPlayer?G.aimUnit:spConePick(from,dir,.9);}
@@ -3932,7 +3933,7 @@ function spBoltTick(dt){
     if(S.spHome!=='off'&&!b.team){if(b.tgt&&!b.tgt.alive)b.tgt=null;if(!b.tgt&&(b.rt=(b.rt||0)-dt)<=0){b.rt=.15;b.tgt=spConePick(b.pos,_g2.copy(b.vel).normalize(),.75);}
       if(b.tgt){const want=_g2.copy(b.tgt.c).sub(b.pos).normalize().multiplyScalar(b.sp);b.vel.lerp(want,Math.min(1,(SPTURN[S.spHome]||4)*Math.max(1,b.sp/140)*dt)).setLength(b.sp);}}
     b.prev.copy(b.pos);b.pos.addScaledVector(b.vel,dt);b.m.position.copy(b.pos);
-    fx(true,b.pos,null,b.k==='fire'?.55:.35,-.6,.14,b.col,.9);if(b.k==='fire'&&Math.random()<.5)fx(false,b.pos,_e.set(0,1,0),.35,.8,.4,0x5a4a40,.35);
+    if(b.m.userData&&b.m.userData.spin){b.m.rotation.x+=dt*9;b.m.rotation.z+=dt*5;if(Math.random()<.5)fx(false,b.pos,_e.set(0,-1,0),.3,.2,.4,0x9a5a28,.8,.98,6);}else fx(true,b.pos,null,b.k==='fire'?.55:.35,-.6,.14,b.col,.9);if(b.k==='fire'&&Math.random()<.5)fx(false,b.pos,_e.set(0,1,0),.35,.8,.4,0x5a4a40,.35);
     // 벽·건물·집·나무·땅에 먼저 막히는지 (구간을 잘게 나눠 검사) → 막힌 지점까지만 유닛 명중 검사
     if(b.ignH===undefined){b.ignH=CV.houses.length?houseAt(b.prev.x,b.prev.z,.5):null;b.ignT=CV.trees.length?new Set(coverNear(b.prev.x,b.prev.z,3,'tree')):null;}
     let wall=false;{const L=b.prev.distanceTo(b.pos),n=Math.max(1,Math.ceil(L/.6));for(let q=1;q<=n;q++){const t=q/n;const x=b.prev.x+(b.pos.x-b.prev.x)*t,y=b.prev.y+(b.pos.y-b.prev.y)*t,z=b.prev.z+(b.pos.z-b.prev.z)*t;
@@ -3948,6 +3949,9 @@ function spBoltTargets(b){let L=b.team?targetsFor(b.team):spTargets();
   if(S.spFF==='on'){if(b.team==='enemy')L=L.concat(G.enemies.filter(e=>e.alive&&!e.remote&&e!==b.owner));else L=L.concat(G.allies.filter(a=>a.alive&&a!==b.owner));}return L;}
 // 팀킬 켜짐: 폭발 마법이 같은 편에게도 피해
 function spFFBlast(pos,r,dmg,team,owner){if(S.spFF!=='on')return;const L=team==='enemy'?G.enemies:G.allies;for(const u of L){if(!u.alive||u===owner||u.remote)continue;const d=Math.max(0,pos.distanceTo(u.c)-(u.r||1)*.5);if(d<r)damage(u,dmg*(1-d/r),{team:team==='enemy'?'ally':'player',pos});}}
+// 스튜와 파이: 날아가는 파이(+스튜 국물 방울)
+function stewPie(){const g=new THREE.Mesh(new THREE.CylinderGeometry(.16,.13,.07,12),new THREE.MeshLambertMaterial({color:0xd8a050}));const top=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.02,12),new THREE.MeshLambertMaterial({color:0x8a3a20}));top.position.y=.04;g.add(top);
+  const bowl=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6,0,TAU,Math.PI/2,Math.PI/2),new THREE.MeshLambertMaterial({color:0x6b4a2a}));bowl.position.set(.22,-.02,0);g.add(bowl);g.userData.spin=true;return g;}
 function segHitsSphere(a,b,c,r){const ab=_g2.copy(b).sub(a),t=clamp(_f.copy(c).sub(a).dot(ab)/Math.max(1e-6,ab.lengthSq()),0,1);return _e.copy(a).addScaledVector(ab,t).distanceToSquared(c)<r*r;}
 function spHit(b,u){const k=b.k,pos=u?u.c.clone():b.pos.clone(),pw=b.pow||1,du=b.dur||1,src={team:'player',fromPlayer:true,pos:pos.clone(),pow:pw};
   fx(true,pos,null,2.2,4,.25,b.col,1);for(let i=0;i<6;i++)fx(true,pos,rv(6).clone(),.5,-.5,.35,b.col,1);
@@ -3962,6 +3966,8 @@ function spHit(b,u){const k=b.k,pos=u?u.c.clone():b.pos.clone(),pw=b.pow||1,du=b
     case 'stun':s.stun=4.5*rs;pushFeed(`"이게 팀이야?" · ${u.name} 기절`);break;
     case 'blades':{for(let i=0;i<10;i++)G.sched.push({t:i*.09,fn:()=>{if(!u.alive)return;damage(u,boss?30:22,src);const a=rand(0,TAU);const q=u.c.clone().add(_e.set(Math.cos(a)*.8,rand(-.6,.6),Math.sin(a)*.8));fx(true,q,_f.set(-Math.cos(a)*12,rand(-3,3),-Math.sin(a)*12),.3,2.5,.12,0xffffff,1);sfx('swing',u.pos);}});pushFeed(`"몽보킥" · 보이지 않는 칼이 ${u.name}을(를) 벰`);break;}
     case 'morph':spMorph(u);break;
+    case 'stew':{damage(u,SPELLS.stew.dmg*pw,src);const st=spSt(u);if(!boss)st.stun=Math.max(st.stun||0,1.8*du);wPush(u,G.player.pos,boss?6:34);
+      for(let i=0;i<14;i++)fx(false,u.c.clone().add(rv(.5)),rv(5).clone().setY(rand(1,4)),.45,.3,rand(.5,.9),pick([0x9a5a28,0xd8a050,0xf0e0b0,0x6a3a18]),.95,.95,-8);abTxt?abTxt(u.c,'퍽! 🥧','#ffd090'):0;pushFeed(`"스튜와 파이 던지기" · ${u.name}이(가) 날아갔어요`);break;}
     case 'osi':{s.osi=8*du;s.osiP=pw;s.osiT=0;pushFeed(`"오시크루" · ${u.name}이(가) 계속 피해를 받아요`);break;}
     default:if(ABIL[k]&&ABIL[k].hit)ABIL[k].hit(u,{p:G.player,m:wAtkMul(G.player),src:()=>src});break;
     case 'kill':spBeam(G.player,u,0x40ff60);if(boss)damage(u,u.maxHp*.3,src);else kill(u,{fromPlayer:true,team:'player',pos:u.c.clone()});pushFeed(`"디져수" · ${u.name}`);break;
