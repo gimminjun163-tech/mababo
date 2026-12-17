@@ -188,6 +188,8 @@ body.spectating #weapons,body.spectating #skills,body.spectating #hpTop,body.spe
 #tWeap{right:calc(190px + env(safe-area-inset-right,0px));bottom:calc(166px + env(safe-area-inset-bottom,0px));width:54px;height:54px;border-radius:50%;font-size:13px}
 #tBag{right:calc(154px + env(safe-area-inset-right,0px));top:calc(182px + env(safe-area-inset-top,0px));width:60px;height:34px;font-size:13px}
 .touchui #tBag{top:calc(182px + env(safe-area-inset-top,0px))}
+#tBroom{left:calc(84px + env(safe-area-inset-left,0px));bottom:calc(170px + env(safe-area-inset-bottom,0px));width:74px;height:46px;font-size:13px}
+#tBroom.on{background:rgba(243,178,58,.45)}
 #tView{right:calc(84px + env(safe-area-inset-right,0px));top:calc(182px + env(safe-area-inset-top,0px));width:60px;height:34px;font-size:13px}
 #tLoot{left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));padding:0 22px;height:52px;border-radius:26px;font-size:17px;white-space:nowrap;background:rgba(60,44,10,.8)!important;animation:lootPulse 1s ease-in-out infinite alternate}
 @keyframes lootPulse{from{box-shadow:0 0 0 0 rgba(243,178,58,.5)}to{box-shadow:0 0 0 8px rgba(243,178,58,0)}}
@@ -278,6 +280,13 @@ body.spectating #weapons,body.spectating #skills,body.spectating #hpTop,body.spe
 #weapons.spells{flex-wrap:nowrap}#weapons.spells .slot,#weapons.spells .slot.on{width:auto;min-width:110px;max-width:190px}#weapons.spells .slot.on{max-width:230px}#weapons.spells .slot .n{white-space:normal;padding-right:0}
 @media (max-width:760px){#weapons{max-width:calc(100vw - 20px)}#weapons .slot,#weapons.many .slot{min-width:84px;max-width:150px;padding:4px 6px 6px}#weapons .slot .n{font-size:11px;padding-right:22px}#weapons .slot .s,#weapons.many .slot .s{display:block;font-size:10px}}
 .touchui #weapons .slot,.touchui #weapons.many .slot{min-width:80px;max-width:150px}.touchui #weapons .slot .s{display:block;font-size:10px}
+
+/* 모바일 빗자루: 상승·하강·빗자루 버튼을 스킬 줄 위에 가로로 */
+body.brooming.touchui #tUp,body.brooming.touchui #tDown{bottom:calc(172px + env(safe-area-inset-bottom,0px));width:60px;height:44px}
+body.brooming.touchui #tUp{left:calc(14px + env(safe-area-inset-left,0px))}body.brooming.touchui #tDown{left:calc(80px + env(safe-area-inset-left,0px))}
+.touchui #tBroom{left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(172px + env(safe-area-inset-bottom,0px));width:76px;height:44px}
+body.brooming.touchui #tBroom{left:calc(146px + env(safe-area-inset-left,0px))}
+.touchui #weapons{max-width:calc(100vw - 400px);left:calc(50% - 50px)}
 </style>
 
 <canvas id="gl"></canvas>
@@ -310,6 +319,7 @@ body.spectating #weapons,body.spectating #skills,body.spectating #hpTop,body.spe
   <button id="tWeap" type="button">무기</button>
   <button id="tView" type="button">시점</button>
   <button id="tBag" type="button">가방</button>
+  <button id="tBroom" type="button" hidden>🧹 빗자루</button>
   <button id="tLoot" type="button" hidden>상자 열기</button>
 </div>
 
@@ -4018,12 +4028,12 @@ function makeBroom(){const g=new THREE.Group();const st=new THREE.Mesh(new THREE
 function toggleBroom(p){if(!p||!p.alive||!p.mage)return;if(p.T&&p.T.ghost){pushFeed('유렁은 빗자루 없이도 떠다녀요');return;}
   if(!p.broom){if(p.inBld&&p.floor>=0&&p.floor<(p.inBld.n||0)){pushFeed('건물 안에서는 빗자루를 탈 수 없어요 (옥상이나 밖에서 타요)');return;}
     p.broom=true;p.crouch=false;p.parts.crouch=false;p.air=true;p.vy=0;p.inBld=null;p.floor=-1;p.bVel=new V3(0,3,0);if(!p.broomM){p.broomM=makeBroom();}p.broomM.position.set(0,.82,0);p.model.add(p.broomM);p.broomM.visible=true;
-    for(let i=0;i<16;i++)fx(false,_e.copy(p.pos).add(_f.set(rand(-1,1),.3,rand(-1,1))),_f.set(rand(-1,1),1.5,rand(-1,1)),1,1.5,.7,0xd8d0b8,.5);pushFeed('🧹 빗자루에 탔어요 · 보는 쪽으로 날아가요 (Space 위 · Shift 아래 · V 빠르게 · T 내리기)');return;}
+    for(let i=0;i<16;i++)fx(false,_e.copy(p.pos).add(_f.set(rand(-1,1),.3,rand(-1,1))),_f.set(rand(-1,1),1.5,rand(-1,1)),1,1.5,.7,0xd8d0b8,.5);pushFeed('🧹 빗자루에 탔어요 · 보는 쪽으로 날아가요 '+(touchOn()?'(상승·하강 버튼 · 대시 = 빠르게)':'(Space 위 · Shift 아래 · V 빠르게 · T 내리기)'));return;}
   const gy=supportH(p.pos.x,p.pos.z,p.pos.y+.5);if(p.pos.y-gy>4){pushFeed('땅에 가까이 내려가야 빗자루에서 내릴 수 있어요 (Shift로 내려가기)');return;}
   p.broom=false;if(p.broomM)p.broomM.visible=false;p.air=true;p.vy=0;p.thL&&0;resetSitPose(p);pushFeed('🧹 빗자루에서 내렸어요');}
 function resetSitPose(p){const P=p.parts;if(!P)return;P.thL.rotation.set(0,0,0);P.thR.rotation.set(0,0,0);P.knL.rotation.set(0,0,0);P.knR.rotation.set(0,0,0);}
 function broomMove(p,dt,ax){const fw=aimDir(_a),rt=_b.set(-Math.cos(G.camYaw),0,Math.sin(G.camYaw));const fast=keys.KeyV;const sp=(fast?42:22)*(p.T.speed?p.T.speed/5.4:1);
-  const up=(keys.Space?1:0)-(keys.ShiftLeft||keys.ShiftRight?1:0);
+  const up=(keys.Space||tc.up?1:0)-(keys.ShiftLeft||keys.ShiftRight||tc.down?1:0);
   const want=_c.set(0,0,0).addScaledVector(fw,ax.y*sp).addScaledVector(rt,ax.x*sp*.8);want.y+=up*sp*.6;
   if(!ax.y&&!ax.x&&!up)want.y+=Math.sin(G.time*2)*.3;
   p.bVel.lerp(want,1-Math.exp(-dt*3));
@@ -4398,6 +4408,8 @@ function spBeam(p,u,col){const from=p.pos.clone().add(_e.set(0,1.5,0));const to=
 // ---- 매 프레임
 function mageTick(dt){
   spBoltTick(dt);const p=G.player;
+  if(p&&touchOn()){const can=p.mage&&!(p.T&&p.T.ghost)&&p.alive&&!G.spec,on=!!p.broom,k=(can?1:0)+(on?2:0);if(k!==G.tbk){G.tbk=k;const b=document.getElementById('tBroom');if(b){b.hidden=!can;b.classList.toggle('on',on);b.textContent=on?'🧹 내리기':'🧹 빗자루';}document.body.classList.toggle('brooming',on);
+    if(can){document.getElementById('tUp').hidden=document.getElementById('tDown').hidden=!on;document.getElementById('tJump').hidden=on;}}}
   if(p&&p.mage&&!p.T.ghost){const t=`${p.T.name} · 🪄 ${p.wandH?WANDS[p.wandH].name:'지팡이 없음!'}${p.wandBag&&p.wandBag.length?' (+가방 '+p.wandBag.length+'개 · '+kk('KeyB')+')':''}`;if(t!==G.wandTxt){G.wandTxt=t;const el=document.getElementById('hName');if(el)el.textContent=t;}}
   if(p&&p.mage&&p.wi!==G.spWi){G.spWi=p.wi;const we=document.getElementById('weapons');if(we){const n=p.w.length;[...we.children].forEach((el,i)=>{let d=((i-p.wi)%n+n)%n;if(d>n/2)d-=n;el.style.order=d;el.classList.toggle('far',Math.abs(d)>(innerWidth>=1300?2:1));el.classList.toggle('on',i===p.wi);});}}
   for(let i=WZ.length-1;i>=0;i--){const w=WZ[i];w.t-=dt;w.m.material.opacity=Math.min(.7,w.t*.2);w.m.rotation.z+=dt*.6;if(w.t<=0){scene.remove(w.m);w.m.geometry.dispose();WZ.splice(i,1);}}
@@ -5201,7 +5213,7 @@ function useSkill(i){if(G.spec)return;
 }
 
 // ================= HUD =================
-function buildHUD(){G.spWi=-1;G.wandTxt=null;
+function buildHUD(){G.spWi=-1;G.tbk=-1;G.wandTxt=null;
   const p=G.player,we=$('#weapons'),se=$('#skills');we.innerHTML='';se.innerHTML='';we.classList.toggle('many',p.w.length>4);
   p.w.forEach((w,i)=>{const b=document.createElement('button');b.type='button';b.className='slot';b.innerHTML=`<span class="k">${i+1}</span><span class="n"></span><span class="s"></span><span class="a"></span><i class="cd"></i>`;b.querySelector('.n').textContent=w.def.name;b.querySelector('.s').textContent=PARTS.filter(P=>w[P[1]]).map(P=>P[4]+' · ').join('')+w.def.sub;b.addEventListener('pointerdown',e=>{e.stopPropagation();if(G.player.wi===i)reloadWeapon(w);selWeapon(i);});w.el=b;we.append(b);});
   p.sk.forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.className='sk';b.innerHTML=`<span class="k">${kk(['KeyQ','KeyE','KeyR'][i])}</span><span class="n"></span><i class="ov"></i><span class="t"></span>`;b.querySelector('.n').textContent=s.def.name;b.title=s.def.desc;b.addEventListener('pointerdown',e=>{e.stopPropagation();useSkill(i);});s.el=b;se.append(b);});
@@ -6010,6 +6022,7 @@ $('#tPause').addEventListener('click',()=>setPause(true));
 $('#armClose').addEventListener('click',()=>closeArmory());$('#wandClose').addEventListener('click',()=>closeWandInv());$('#tBag').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(G.state==='play'&&!G.paused)openArmory();});
 {const tap=(id,fn)=>{const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(G.state!=='play'||G.paused)return;fn();});el.addEventListener('contextmenu',e=>e.preventDefault());};
  tap('#tJump',()=>{if(G.player)G.player.wantJump=true;});
+ tap('#tBroom',()=>{if(G.player)toggleBroom(G.player);});
  tap('#tReload',()=>{const p=G.player;if(p)reloadWeapon(p.w[p.wi]);});
  tap('#tWeap',()=>{const p=G.player;if(p&&p.w.length)selWeapon((p.wi+1)%p.w.length);});
  tap('#tView',()=>{S.view=S.view==='first'?'third':'first';saveSettings();pushFeed(S.view==='first'?'1인칭 시점':'3인칭 시점');});
