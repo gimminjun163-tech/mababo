@@ -3970,7 +3970,7 @@ function duelTick(dt){const d=G.duel;if(!d)return;const p=G.player,e=d.e;
   if(Math.random()<dt*40)fx(true,C.clone(),rv(7).clone(),.4,-.3,rand(.2,.5),pick([d.pc,d.ec,0xffffff]),1);
   p.rootT=Math.max(p.rootT||0,.15);spSt(e).stun=Math.max(spSt(e).stun||0,.15);e.yaw=Math.atan2(p.pos.x-e.pos.x,p.pos.z-e.pos.z);
   d.snd=(d.snd||0)-dt;if(d.snd<=0){d.snd=.35;sfx('spell',C,.5,'mute');}
-  if(d.bal>=1)duelEnd(true);else if(d.bal<=-1)duelEnd(false);else if(d.t>14)duelEnd(d.bal>=0);}
+  if(d.bal>=1)duelEnd(true);else if(d.bal<=-1)duelEnd(false);}
 function duelOverlay(c,cx,W,H){const d=G.duel;if(!d)return;c.save();const w=Math.min(420,W*.6),x=cx-w/2,y=Math.max(H*.3,175);
   c.fillStyle='rgba(0,0,0,.55)';c.fillRect(x-10,y-34,w+20,64);c.textAlign='center';c.font='bold 17px "IBM Plex Sans KR", sans-serif';c.fillStyle='#fff';
   c.fillText(`⚡ 마법 대결 · ${touchOn()?'발사 버튼':'스페이스'} 연타! (${d.taps.length}회/초)`,cx,y-12);
