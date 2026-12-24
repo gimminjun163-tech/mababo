@@ -3936,7 +3936,57 @@ function spBolt(p,k,from,dir){const S_=SPELLS[k];const core=k==='stew'?stewPie()
 function spConePick(from,dir,minDot){let best=null,bs=minDot;for(const u of spTargets()){const v=_e.copy(u.c).sub(from);const d=v.length();if(d>450||d<1)continue;const c=v.divideScalar(d).dot(dir)-d/9000;if(c>bs){bs=c;best=u;}}return best;}
 const SPTURN={weak:1.5,on:4,strong:10};
 function spTargets(){const L=G.enemies.filter(e=>e.alive&&!e.remote);if(G.civAlive)for(const c of G.civAlive)L.push(c);return L;}
+
+// ================= 마법 대결 =================
+// 내 마법탄과 적 마법사의 마법탄이 부딪히면 대결 시작: 두 지팡이에서 빛줄기가 이어지고, 맞닿은 빛 덩어리를 서로 밀어냄.
+// 힘 = 주문의 강도 × 마법력(지팡이·기종) × (1 + 연타 속도). 스페이스(모바일: 발사 버튼) 연타로 밀어붙이고, 밀어낸 쪽의 주문이 상대를 공격.
+const SPSTR={kill:2.2,blast:2,charm:1.6,fire:1.4,osi:1.3,blades:1.3,factor:2,donut:2,hang:1.2,stew:1.15,confuse:1.1,para:1.1,stun:1.05,pe:1.8,techno:1.1};
+function spStr(k){return SPSTR[k]||1;}
+function duelHand(u){const f=u.isPlayer?new V3(Math.sin(G.camYaw),0,Math.cos(G.camYaw)):new V3(Math.sin(u.yaw||0),0,Math.cos(u.yaw||0));return u.pos.clone().add(new V3(0,1.45,0)).addScaledVector(f,.6);}
+function duelStart(pb,eb){const e=eb.owner,p=G.player;if(G.duel||!e||!e.alive||!p||!p.alive||e.pos.distanceTo(p.pos)>180)return false;
+  const mk=c=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1,6,1,true),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(m);return m;};
+  const orb=new THREE.Mesh(new THREE.SphereGeometry(.6,14,10),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(orb);
+  const eW=wandOf(e),pW=p.T&&p.T.ghost?WANDS.oak:wandOf(p);
+  G.duel={e,pk:pb.k,ek:eb.k,pc:pb.col,ec:eb.col,pPow:(pb.pow||1),ePow:(eb.pow||eW.pow)*(e.mtype==='archmage'?1.35:e.mtype==='darkmage'?1.2:1),pDur:pb.dur||1,
+    bal:0,t:0,taps:[],ai:rand(.45,.75),aiPh:Math.random()*TAU,bp:mk(pb.col),be:mk(eb.col),orb};
+  p.rootT=Math.max(p.rootT||0,.2);pushFeed(`⚡ 마법 대결! ${SPELLS[pb.k]?SPELLS[pb.k].name:pb.k} vs ${e.name}의 ${SPELLS[eb.k]?SPELLS[eb.k].name:eb.k} · ${touchOn()?'발사 버튼':'스페이스'}를 연타하세요!`);
+  sfx('spell',p.pos,1,'banish');G.shake=Math.max(G.shake,.3);return true;}
+function duelTap(){const d=G.duel;if(!d)return;d.taps.push(G.time);d.kick=.12;}
+function duelBeam(m,a,b){const v=_e.copy(b).sub(a),L=v.length();m.position.copy(a).addScaledVector(v,.5);m.scale.set(1+Math.sin(G.time*30)*.25,L,1+Math.cos(G.time*27)*.25);m.quaternion.setFromUnitVectors(_f.set(0,1,0),v.normalize());}
+function duelEnd(win){const d=G.duel;if(!d)return;G.duel=null;for(const m of [d.bp,d.be,d.orb]){scene.remove(m);m.geometry.dispose();m.material.dispose();}
+  const p=G.player,e=d.e;if(win==null)return;
+  if(win){if(e.alive){const b={k:d.pk,pos:e.c.clone(),prev:e.c.clone(),col:d.pc,pow:d.pPow*1.5,dur:d.pDur};spHit(b,e);fx(true,e.c.clone(),null,5,8,.4,d.pc,1);}banner('마법 대결 승리!','내 주문이 상대를 덮쳤어요',2.2);}
+  else{if(p.alive){const b={k:d.ek,pos:p.c?p.c.clone():p.pos.clone(),prev:p.pos.clone(),col:d.ec,pow:d.ePow*1.5,dur:1,team:'enemy',owner:e};spHitE(b,p);if(d.ek==='fire'||d.ek==='blast'||d.ek==='kill'||d.ek==='blades'||d.ek==='osi')damage(p,40*(DIFF.dmg||1),{team:'enemy',pos:p.pos.clone()});fx(true,p.pos.clone().setY(p.pos.y+1.2),null,5,8,.4,d.ec,1);}banner('마법 대결 패배…','상대 주문에 맞았어요',2.2);}
+  G.shake=Math.max(G.shake,.6);sfx('boom',win?e.pos:p.pos,3);}
+function duelTick(dt){const d=G.duel;if(!d)return;const p=G.player,e=d.e;
+  if(!p||!p.alive||!e||!e.alive||G.state!=='play'){duelEnd(null);return;}
+  d.t+=dt;while(d.taps.length&&G.time-d.taps[0]>1)d.taps.shift();
+  const rate=d.taps.length;// 최근 1초 연타 수
+  const pF=spStr(d.pk)*d.pPow*(.35+rate/5),eF=spStr(d.ek)*d.ePow*(.35+(d.ai+.25*Math.sin(d.t*1.7+d.aiPh))*1.6)*Math.pow(DIFF.dmg||1,.3);
+  d.pF=pF;d.eF=eF;d.bal=clamp(d.bal+(pF-eF)/(pF+eF)*.75*dt,-1,1);
+  const A=duelHand(p),B=duelHand(e),C=A.clone().lerp(B,(1+d.bal)/2);
+  duelBeam(d.bp,A,C);duelBeam(d.be,B,C);d.orb.position.copy(C);d.orb.scale.setScalar(1+Math.sin(G.time*18)*.2+(d.kick||0)*3);d.kick=Math.max(0,(d.kick||0)-dt);
+  d.orb.material.color.setHex(d.bal>0?d.pc:d.ec).lerp(new THREE.Color(0xffffff),.5);
+  if(Math.random()<dt*40)fx(true,C.clone(),rv(7).clone(),.4,-.3,rand(.2,.5),pick([d.pc,d.ec,0xffffff]),1);
+  p.rootT=Math.max(p.rootT||0,.15);spSt(e).stun=Math.max(spSt(e).stun||0,.15);e.yaw=Math.atan2(p.pos.x-e.pos.x,p.pos.z-e.pos.z);
+  d.snd=(d.snd||0)-dt;if(d.snd<=0){d.snd=.35;sfx('spell',C,.5,'mute');}
+  if(d.bal>=1)duelEnd(true);else if(d.bal<=-1)duelEnd(false);else if(d.t>14)duelEnd(d.bal>=0);}
+function duelOverlay(c,cx,W,H){const d=G.duel;if(!d)return;c.save();const w=Math.min(420,W*.6),x=cx-w/2,y=Math.max(H*.3,175);
+  c.fillStyle='rgba(0,0,0,.55)';c.fillRect(x-10,y-34,w+20,64);c.textAlign='center';c.font='bold 17px "IBM Plex Sans KR", sans-serif';c.fillStyle='#fff';
+  c.fillText(`⚡ 마법 대결 · ${touchOn()?'발사 버튼':'스페이스'} 연타! (${d.taps.length}회/초)`,cx,y-12);
+  const hx=x+w*(1+d.bal)/2;const gp=c.createLinearGradient(x,0,x+w,0);gp.addColorStop(0,'#'+new THREE.Color(d.ec).getHexString());gp.addColorStop(1,'#'+new THREE.Color(d.pc).getHexString());
+  c.fillStyle=gp;c.fillRect(x,y,w,12);c.fillStyle='#fff';c.fillRect(hx-3,y-4,6,20);c.font='12px "IBM Plex Sans KR", sans-serif';c.textAlign='left';c.fillText('적',x,y+26);c.textAlign='right';c.fillText('나',x+w,y+26);c.restore();}
+// 마법탄끼리 부딪힘 검사: 내 탄 ↔ 적 마법사 탄 → 대결 · 아군 탄 ↔ 적 탄 → 센 쪽이 남음
+function spClash(){if(SPB.length<2)return;
+  for(let i=SPB.length-1;i>=0;i--){const a=SPB[i];if(!a||a.up||a.team==='enemy'||a.gone)continue;
+    for(let j=SPB.length-1;j>=0;j--){const b=SPB[j];if(!b||b===a||b.team!=='enemy'||b.up||b.gone||!b.owner||!b.owner.emage)continue;
+      if(a.pos.distanceToSquared(b.pos)>2.2*2.2&&!segHitsSphere(a.prev,a.pos,b.pos,1.4))continue;
+      if(!a.team){if(duelStart(a,b)){a.gone=b.gone=true;}}
+      else{const fa=spStr(a.k)*(a.pow||1)*rand(.7,1.3),fb=spStr(b.k)*(b.pow||1)*rand(.7,1.3);const l=fa>=fb?b:a;l.gone=true;fx(true,b.pos.clone(),null,3,5,.3,0xffffff,1);for(let q=0;q<10;q++)fx(true,b.pos.clone(),rv(6).clone(),.35,-.3,.35,pick([a.col,b.col]),1);}
+      break;}}
+  for(let i=SPB.length-1;i>=0;i--)if(SPB[i].gone){const b=SPB[i];scene.remove(b.m);b.m.geometry&&b.m.geometry.dispose();SPB.splice(i,1);}}
 function spBoltTick(dt){
+  spClash();
   for(let i=SPB.length-1;i>=0;i--){const b=SPB[i];b.life-=dt;
     if(b.up){b.prev.copy(b.pos);b.vel.y-=6*dt;b.pos.addScaledVector(b.vel,dt);b.m.position.copy(b.pos);fx(true,b.pos,_e.set(rand(-1,1),-4,rand(-1,1)),.5,-.4,.5,0xffd080,1,.9,-3);if(Math.random()<.5)fx(false,b.pos,null,.5,1,.7,0x8a8070,.35);
       if(b.life<=0){spFirework(b.pos.clone(),null);scene.remove(b.m);b.m.geometry.dispose();b.m.material.dispose();SPB.splice(i,1);}continue;}
@@ -3995,6 +4045,7 @@ function spFirework(pos,u){const cols=[0xff4060,0xffd040,0x40c0ff,0x80ff60,0xff6
   for(const e of G.enemies)if(e.alive&&e.pos.distanceTo(pos)<120){e.tgt=G.player;e.retgt=4;}}
 // ---- 시전
 function castSpell(p,w,D){
+  if(G.duel){w.cd=.2;return;}
   const k=D.spell,S_=SPELLS[k],T=p.T;if(p.sp&&p.sp.rock>0&&k!=='self'){pushFeed('바위 상태에서는 "힣힣"으로 돌아와야 주문을 쓸 수 있어요');w.cd=.5;return;}
   if(p.mage&&!(T&&T.ghost)&&!p.wandH){w.cd=.4;if(G.time-(G.noWandT||-9)>2){G.noWandT=G.time;pushFeed('지팡이가 없어요! 떨어진 지팡이를 주워야 주문을 쓸 수 있어요 (X키)');}return;}
   const WD=T&&T.ghost?WANDS.oak:wandOf(p);w.cd=S_.cd*(T.cast||1)*WD.cd;G.chant={text:S_.name.replace(/"/g,''),t:1.1,col:S_.col};sfx('spell',p.pos,1,k);VM.kick=Math.min(1.4,VM.kick+.5);VM.flashT=.08;VM.flashS=.6;
@@ -4407,7 +4458,7 @@ function spAimPick(){const p=G.player;let best=null,bs=.97;const fw=_b.set(Math.
 function spBeam(p,u,col){const from=p.pos.clone().add(_e.set(0,1.5,0));const to=u.c.clone();const n=24;for(let i=0;i<=n;i++){const q=from.clone().lerp(to,i/n);fx(true,q,null,.9,-.5,.35,col,1);}fx(true,to,null,4,6,.3,col,1);}
 // ---- 매 프레임
 function mageTick(dt){
-  spBoltTick(dt);const p=G.player;
+  spBoltTick(dt);duelTick(dt);const p=G.player;
   if(p&&touchOn()){const can=p.mage&&!(p.T&&p.T.ghost)&&p.alive&&!G.spec,on=!!p.broom,k=(can?1:0)+(on?2:0);if(k!==G.tbk){G.tbk=k;const b=document.getElementById('tBroom');if(b){b.hidden=!can;b.classList.toggle('on',on);b.textContent=on?'🧹 내리기':'🧹 빗자루';}document.body.classList.toggle('brooming',on);
     if(can){document.getElementById('tUp').hidden=document.getElementById('tDown').hidden=!on;document.getElementById('tJump').hidden=on;}}}
   if(p&&p.mage&&!p.T.ghost){const t=`${p.T.name} · 🪄 ${p.wandH?WANDS[p.wandH].name:'지팡이 없음!'}${p.wandBag&&p.wandBag.length?' (+가방 '+p.wandBag.length+'개 · '+kk('KeyB')+')':''}`;if(t!==G.wandTxt){G.wandTxt=t;const el=document.getElementById('hName');if(el)el.textContent=t;}}
@@ -4422,7 +4473,7 @@ function mageTick(dt){
   if(p.T&&p.T.ghost&&p.alive){p.auraT=(p.auraT||0)-dt;if(p.auraT<=0){p.auraT=.5;for(const e of G.enemies)if(e.alive&&!e.remote&&e.pos.distanceTo(p.pos)<7){damage(e,12,{team:'player',fromPlayer:true,pos:p.pos.clone()});}}
     if(p.parts&&p.parts.torso)p.parts.torso.position.y=Math.sin(G.time*2)*.12;}
 }
-function mageClear(){G.tT=0;G.tMul=1;G.retroT=0;G.allyBuffT=0;{const gl=document.getElementById('gl');if(gl)gl.style.filter='';}for(const L of [G.abDrops,G.abMet])if(L)for(const o of L)scene.remove(o.g||o.m);if(G.abDeb)for(const o of G.abDeb)scene.remove(o.m);G.abDrops=[];G.abMet=[];G.abDeb=[];G.abTxt=[];G.deadLog=[];for(const b of SPB)scene.remove(b.m);SPB.length=0;for(const w of WZ)scene.remove(w.m);WZ.length=0;G.chant=null;const p=G.player;if(p){if(p.shieldM)scene.remove(p.shieldM);if(p.wandLight)scene.remove(p.wandLight);if(p.formM)scene.remove(p.formM);}
+function mageClear(){if(G.duel)duelEnd(null);G.tT=0;G.tMul=1;G.retroT=0;G.allyBuffT=0;{const gl=document.getElementById('gl');if(gl)gl.style.filter='';}for(const L of [G.abDrops,G.abMet])if(L)for(const o of L)scene.remove(o.g||o.m);if(G.abDeb)for(const o of G.abDeb)scene.remove(o.m);G.abDrops=[];G.abMet=[];G.abDeb=[];G.abTxt=[];G.deadLog=[];for(const b of SPB)scene.remove(b.m);SPB.length=0;for(const w of WZ)scene.remove(w.m);WZ.length=0;G.chant=null;const p=G.player;if(p){if(p.shieldM)scene.remove(p.shieldM);if(p.wandLight)scene.remove(p.wandLight);if(p.formM)scene.remove(p.formM);}
   for(const e of G.enemies)if(e.sp&&e.sp.sheep)scene.remove(e.sp.sheep);}
 function updateEnemy(e,dt){
   if(e.cboss){cbAI(e,dt);return;}if(e.ghost){ghostAI(e,dt);return;}if(e.emage){emageAI(e,dt);return;}
@@ -5356,7 +5407,7 @@ function drawOverlay(dt){
       c.fillStyle='rgba(15,12,10,.75)';c.fillRect(x-4,y-18,bw+8,34);c.fillStyle='#3a1a14';c.fillRect(x,y,bw,10);c.fillStyle=f>.4?'#ff7a3a':'#ff3a3a';c.fillRect(x,y,bw*f,10);
       c.textAlign='left';c.font='bold 13px "IBM Plex Sans KR", sans-serif';c.fillStyle='#ffd27a';c.fillText('BOSS · '+b.name,x,y-5);c.textAlign='right';c.fillStyle='#f3efe2';c.fillText(`${Math.ceil(b.hp).toLocaleString('ko-KR')} / ${Math.round(b.maxHp).toLocaleString('ko-KR')}`,x+bw,y-5);y+=40;}c.restore();}}
   if(G.spec&&G.state==='play')specOverlay(c,cx,W,H);
-  abOverlay(c);
+  abOverlay(c);duelOverlay(c,cx,W,H);
   if(G.chant&&G.state==='play'){c.save();c.textAlign='center';c.font='bold 26px "IBM Plex Sans KR", sans-serif';c.globalAlpha=clamp(G.chant.t*2,0,1);c.lineWidth=5;c.strokeStyle='rgba(0,0,0,.6)';const tt=G.chant.text+'!';c.strokeText(tt,cx,H*.3);c.fillStyle='#'+new THREE.Color(G.chant.col).lerp(new THREE.Color(0xffffff),.35).getHexString();c.fillText(tt,cx,H*.3);c.restore();}
   if(G.pvp&&G.state==='dead'&&G.deadT>0){c.save();c.textAlign='center';c.font='bold 30px "IBM Plex Sans KR", sans-serif';c.lineWidth=5;c.strokeStyle='rgba(0,0,0,.6)';const t=`부활까지 ${Math.ceil(G.deadT)}초`;c.strokeText(t,cx,cy+60);c.fillStyle='#ffd27a';c.fillText(t,cx,cy+60);c.restore();}
   if(G.lootNear&&!touchOn()){c.save();c.textAlign='center';c.fillStyle='rgba(20,22,18,.7)';c.fillRect(cx-120,cy+86,240,26);c.fillStyle='rgba(255,214,120,.98)';c.font='bold 14px "IBM Plex Sans KR", sans-serif';c.fillText('[X] '+G.lootNear.label,cx,cy+104);c.restore();}
@@ -5963,6 +6014,7 @@ function onKeyDown(e){
   if(e.code==='KeyT'&&!e.repeat&&G.player&&G.player.mage){toggleBroom(G.player);return;}
   if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&!e.repeat&&G.player&&G.player.cls==='infantry'&&!G.player.broom)toggleCrouch();
   if(e.code==='KeyG'&&G.player&&G.player.cls==='infantry'&&G.player.T.squad){S.squadMove=S.squadMove==='free'?'follow':'free';saveSettings();pushFeed(S.squadMove==='free'?'분대원 자유 이동: 적에게 직접 진격':'분대원 이동: 나를 따라오기');for(const a of G.allies)a.ftgt=null;}
+  if(e.code==='Space'&&G.duel){e.preventDefault();if(!e.repeat)duelTap();return;}
   if(e.code==='Space'&&G.player){e.preventDefault();if(!e.repeat&&!G.player.broom){if(G.player.cls==='infantry')G.player.wantJump=true;else useSkill(G.player.si);}}
   if(e.code==='KeyL'&&!e.repeat){setMouseLock(S.mouseLock!=='on');return;}
   if(e.code==='KeyC'){G.camScale=G.camScale===1?1.6:G.camScale===1.6?.75:1;}
@@ -6014,7 +6066,7 @@ glc.addEventListener('touchmove',e=>{
 },{passive:false});
 function tEnd(e){for(const t of e.changedTouches){if(t.identifier===tc.jid){tc.jid=null;tc.ax=tc.ay=0;}if(t.identifier===tc.aid)tc.aid=null;}}
 glc.addEventListener('touchend',tEnd);glc.addEventListener('touchcancel',tEnd);
-const tf=$('#tFire');tf.addEventListener('touchstart',e=>{e.preventDefault();tc.fire=true;},{passive:false});tf.addEventListener('touchend',()=>{tc.fire=false;});tf.addEventListener('touchcancel',()=>{tc.fire=false;});
+const tf=$('#tFire');tf.addEventListener('touchstart',e=>{e.preventDefault();if(G.duel){duelTap();return;}tc.fire=true;},{passive:false});tf.addEventListener('touchend',()=>{tc.fire=false;});tf.addEventListener('touchcancel',()=>{tc.fire=false;});
 $('#tZoom').addEventListener('click',()=>{G.zoom=!G.zoom;});
 $('#tHide').addEventListener('click',()=>toggleCrouch());
 for(const [id,k] of [['#tUp','up'],['#tDown','down']]){const el=$(id);el.addEventListener('touchstart',e=>{e.preventDefault();tc[k]=true;},{passive:false});el.addEventListener('touchend',()=>{tc[k]=false;});el.addEventListener('touchcancel',()=>{tc[k]=false;});}
