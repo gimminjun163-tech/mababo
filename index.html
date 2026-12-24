@@ -3944,16 +3944,20 @@ const SPSTR={kill:2.2,blast:2,charm:1.6,fire:1.4,osi:1.3,blades:1.3,factor:2,don
 function spStr(k){return SPSTR[k]||1;}
 function duelHand(u){const f=u.isPlayer?new V3(Math.sin(G.camYaw),0,Math.cos(G.camYaw)):new V3(Math.sin(u.yaw||0),0,Math.cos(u.yaw||0));return u.pos.clone().add(new V3(0,1.45,0)).addScaledVector(f,.6);}
 function duelStart(pb,eb){const e=eb.owner,p=G.player;if(G.duel||!e||!e.alive||!p||!p.alive||e.pos.distanceTo(p.pos)>180)return false;
-  const mk=c=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1,6,1,true),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(m);return m;};
-  const orb=new THREE.Mesh(new THREE.SphereGeometry(.6,14,10),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(orb);
+  // 빛줄기: 진한 색 심 + 같은 색 겉빛(덧셈 합성이 아니라 색이 그대로 보이게)
+  const mk=c=>{const g=new THREE.Group();const core=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1,8,1,true),new THREE.MeshBasicMaterial({color:new THREE.Color(c).lerp(new THREE.Color(0xffffff),.35),depthWrite:false}));
+    const glow=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,1,10,1,true),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.45,depthWrite:false,side:THREE.DoubleSide}));g.add(core,glow);scene.add(g);g.geometry={dispose(){core.geometry.dispose();glow.geometry.dispose();}};g.material={dispose(){core.material.dispose();glow.material.dispose();}};return g;};
+  const half=c=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.5,14,10),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.8,depthWrite:false}));scene.add(m);return m;};
+  const orb=new THREE.Mesh(new THREE.SphereGeometry(.28,12,8),new THREE.MeshBasicMaterial({color:0xffffff,depthWrite:false}));scene.add(orb);
   const eW=wandOf(e),pW=p.T&&p.T.ghost?WANDS.oak:wandOf(p);
   G.duel={e,pk:pb.k,ek:eb.k,pc:pb.col,ec:eb.col,pPow:(pb.pow||1),ePow:(eb.pow||eW.pow)*(e.mtype==='archmage'?1.35:e.mtype==='darkmage'?1.2:1),pDur:pb.dur||1,
-    bal:0,t:0,taps:[],ai:rand(.45,.75),aiPh:Math.random()*TAU,bp:mk(pb.col),be:mk(eb.col),orb};
+    bal:0,t:0,taps:[],ai:rand(.45,.75),aiPh:Math.random()*TAU,bp:mk(pb.col),be:mk(eb.col),orb,hp:half(pb.col),he:half(eb.col)};
+  if(pb.col===eb.col){G.duel.he.material.color.lerp(new THREE.Color(0x000000),.35);G.duel.be.children[1].material.color.lerp(new THREE.Color(0x000000),.35);}
   p.rootT=Math.max(p.rootT||0,.2);pushFeed(`⚡ 마법 대결! ${SPELLS[pb.k]?SPELLS[pb.k].name:pb.k} vs ${e.name}의 ${SPELLS[eb.k]?SPELLS[eb.k].name:eb.k} · ${touchOn()?'발사 버튼':'스페이스'}를 연타하세요!`);
   sfx('spell',p.pos,1,'banish');G.shake=Math.max(G.shake,.3);return true;}
 function duelTap(){const d=G.duel;if(!d)return;d.taps.push(G.time);d.kick=.12;}
 function duelBeam(m,a,b){const v=_e.copy(b).sub(a),L=v.length();m.position.copy(a).addScaledVector(v,.5);m.scale.set(1+Math.sin(G.time*30)*.25,L,1+Math.cos(G.time*27)*.25);m.quaternion.setFromUnitVectors(_f.set(0,1,0),v.normalize());}
-function duelEnd(win){const d=G.duel;if(!d)return;G.duel=null;for(const m of [d.bp,d.be,d.orb]){scene.remove(m);m.geometry.dispose();m.material.dispose();}
+function duelEnd(win){const d=G.duel;if(!d)return;G.duel=null;for(const m of [d.bp,d.be,d.orb,d.hp,d.he]){scene.remove(m);m.geometry.dispose();m.material.dispose();}
   const p=G.player,e=d.e;if(win==null)return;
   if(win){if(e.alive){const b={k:d.pk,pos:e.c.clone(),prev:e.c.clone(),col:d.pc,pow:d.pPow*1.5,dur:d.pDur};spHit(b,e);fx(true,e.c.clone(),null,5,8,.4,d.pc,1);}banner('마법 대결 승리!','내 주문이 상대를 덮쳤어요',2.2);}
   else{if(p.alive){const b={k:d.ek,pos:p.c?p.c.clone():p.pos.clone(),prev:p.pos.clone(),col:d.ec,pow:d.ePow*1.5,dur:1,team:'enemy',owner:e};spHitE(b,p);if(d.ek==='fire'||d.ek==='blast'||d.ek==='kill'||d.ek==='blades'||d.ek==='osi')damage(p,40*(DIFF.dmg||1),{team:'enemy',pos:p.pos.clone()});fx(true,p.pos.clone().setY(p.pos.y+1.2),null,5,8,.4,d.ec,1);}banner('마법 대결 패배…','상대 주문에 맞았어요',2.2);}
@@ -3965,8 +3969,8 @@ function duelTick(dt){const d=G.duel;if(!d)return;const p=G.player,e=d.e;
   const pF=spStr(d.pk)*d.pPow*(.35+rate/5),eF=spStr(d.ek)*d.ePow*(.35+(d.ai+.25*Math.sin(d.t*1.7+d.aiPh))*1.6)*Math.pow(DIFF.dmg||1,.3);
   d.pF=pF;d.eF=eF;d.bal=clamp(d.bal+(pF-eF)/(pF+eF)*.75*dt,-1,1);
   const A=duelHand(p),B=duelHand(e),C=A.clone().lerp(B,(1+d.bal)/2);
-  duelBeam(d.bp,A,C);duelBeam(d.be,B,C);d.orb.position.copy(C);d.orb.scale.setScalar(1+Math.sin(G.time*18)*.2+(d.kick||0)*3);d.kick=Math.max(0,(d.kick||0)-dt);
-  d.orb.material.color.setHex(d.bal>0?d.pc:d.ec).lerp(new THREE.Color(0xffffff),.5);
+  duelBeam(d.bp,A,C);duelBeam(d.be,B,C);d.orb.position.copy(C);d.orb.scale.setScalar(1+Math.sin(G.time*18)*.25+(d.kick||0)*3);d.kick=Math.max(0,(d.kick||0)-dt);
+  {const dir=_e.copy(B).sub(A).normalize();const pw=clamp(d.pF/(d.pF+d.eF),.25,.75);d.hp.position.copy(C).addScaledVector(dir,-.32);d.he.position.copy(C).addScaledVector(dir,.32);d.hp.scale.setScalar(.6+pw*1.2+Math.sin(G.time*21)*.08+(d.kick||0)*2);d.he.scale.setScalar(.6+(1-pw)*1.2+Math.cos(G.time*19)*.08);}
   if(Math.random()<dt*40)fx(true,C.clone(),rv(7).clone(),.4,-.3,rand(.2,.5),pick([d.pc,d.ec,0xffffff]),1);
   p.rootT=Math.max(p.rootT||0,.15);spSt(e).stun=Math.max(spSt(e).stun||0,.15);e.yaw=Math.atan2(p.pos.x-e.pos.x,p.pos.z-e.pos.z);
   d.snd=(d.snd||0)-dt;if(d.snd<=0){d.snd=.35;sfx('spell',C,.5,'mute');}
@@ -3974,8 +3978,9 @@ function duelTick(dt){const d=G.duel;if(!d)return;const p=G.player,e=d.e;
 function duelOverlay(c,cx,W,H){const d=G.duel;if(!d)return;c.save();const w=Math.min(420,W*.6),x=cx-w/2,y=Math.max(H*.3,175);
   c.fillStyle='rgba(0,0,0,.55)';c.fillRect(x-10,y-34,w+20,64);c.textAlign='center';c.font='bold 17px "IBM Plex Sans KR", sans-serif';c.fillStyle='#fff';
   c.fillText(`⚡ 마법 대결 · ${touchOn()?'발사 버튼':'스페이스'} 연타! (${d.taps.length}회/초)`,cx,y-12);
+  {const hx2=n=>'#'+new THREE.Color(n).getHexString();const nm=k=>(SPELLS[k]?SPELLS[k].name:k).replace(/"/g,'');c.font='bold 13px "IBM Plex Sans KR", sans-serif';c.textAlign='left';c.fillStyle=hx2(d.ec);c.fillText('● 적: '+nm(d.ek),x,y+26);c.textAlign='right';c.fillStyle=hx2(d.pc);c.fillText('나: '+nm(d.pk)+' ●',x+w,y+26);}
   const hx=x+w*(1+d.bal)/2;const gp=c.createLinearGradient(x,0,x+w,0);gp.addColorStop(0,'#'+new THREE.Color(d.ec).getHexString());gp.addColorStop(1,'#'+new THREE.Color(d.pc).getHexString());
-  c.fillStyle=gp;c.fillRect(x,y,w,12);c.fillStyle='#fff';c.fillRect(hx-3,y-4,6,20);c.font='12px "IBM Plex Sans KR", sans-serif';c.textAlign='left';c.fillText('적',x,y+26);c.textAlign='right';c.fillText('나',x+w,y+26);c.restore();}
+  c.fillStyle=gp;c.fillRect(x,y,w,12);c.fillStyle='#fff';c.fillRect(hx-3,y-4,6,20);c.restore();}
 // 마법탄끼리 부딪힘 검사: 내 탄 ↔ 적 마법사 탄 → 대결 · 아군 탄 ↔ 적 탄 → 센 쪽이 남음
 function spClash(){if(SPB.length<2)return;
   for(let i=SPB.length-1;i>=0;i--){const a=SPB[i];if(!a||a.up||a.team==='enemy'||a.gone)continue;
